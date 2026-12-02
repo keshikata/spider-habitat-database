@@ -1,4 +1,4 @@
-import {PUBLICATION_POLICY,PUBLIC_SOURCES,PUBLIC_LICENSES,HELD_LAYERS,publicStratum,publicationProfile,publicationRule,heldLayers} from './publication-policy.js';
+import {PUBLICATION_POLICY,PUBLIC_SOURCES,PUBLIC_LICENSES,HELD_LAYERS,HABITAT_CONTEXTS,HABITAT_CONTEXT_COUNT,HABITAT_CONTEXT_MODEL,publicStratum,publicationProfile,publicationRule,heldLayers} from './publication-policy.js';
 import {ELEVATION_STRATA,elevationThresholds} from './elevation.js';
 import {excludedClasses} from './model.js';
 import {readCompressed} from './map.js';
@@ -28,23 +28,28 @@ export async function loadSpatial(catalog){
   ]);
   if(!data)throw new Error('公開用データがありません');
   const profile=publicationProfile(data,{allowLocalPreview:['127.0.0.1','localhost','[::1]'].includes(globalThis.location?.hostname)});
-  const strata=profile.elevation?ELEVATION_STRATA:STRATA,schema=profile.elevation?6:5;
+  const strata=profile.elevation?ELEVATION_STRATA*(profile.habitatContext?HABITAT_CONTEXT_COUNT:1):STRATA,schema=profile.elevation?6:5;
   const validKey=v=>Number.isInteger(v)&&v>=0&&v<strata&&publicStratum(v,profile)===v&&(!profile.elevation||(v&48)===0);
   const validStrata=f=>Array.isArray(f)&&f.length%2===0&&f.length<=STRATA*2&&f.every((v,i)=>i%2?Number.isSafeInteger(v)&&v>0&&v<=100000000:validKey(v))&&f.every((v,i)=>i%2||i===0||v>f[i-2]);
   const validAreas=a=>{
     if(!a||typeof a!=='object'||Array.isArray(a))return false;
     const keys=Object.keys(a);if(keys.length>STRATA)return false;
     // Avoid materializing an extra [key,value] array for each area entry.
-    for(const k of keys){const v=a[k];if(!/^(?:0|[1-9]\d{0,8})$/.test(k)||!validKey(Number(k))||!Number.isFinite(v)||v<=0||v>=1000000)return false;}
+    for(const k of keys){const v=a[k];if(!/^(?:0|[1-9]\d{0,10})$/.test(k)||!validKey(Number(k))||!Number.isFinite(v)||v<=0||v>=1000000)return false;}
     return true;
   };
   const validTotals=r=>!queryInfo||[r.total,r.missing,r.elevationMissing].every(v=>Number.isFinite(v)&&v>=0&&v<10000000)&&r.missing<=r.total&&r.elevationMissing<=r.total;
   let validationStart=performance.now();
   const yieldValidation=async()=>{if(performance.now()-validationStart<16)return;await new Promise(resolve=>setTimeout(resolve,0));validationStart=performance.now();};
   const validRows=(d,info,step)=>d?.schema===schema&&d.step===step&&Array.isArray(d.cells)&&d.cells.length===info.cells&&d.cells.length<=20000&&d.cells.every(r=>Array.isArray(r)&&r.length===4&&Number.isInteger(r[0])&&r[0]>=6400&&r[0]<18000&&Number.isInteger(r[1])&&r[1]>=9600&&r[1]<25000&&Number.isInteger(r[2])&&r[2]>=1&&r[2]<=47&&validStrata(r[3]));
-  if(data.schema!==schema||data.model!==(profile.elevation?'spatial-exploration-1.4.0':SPATIAL_MODEL)||Object.keys(data.summary||{}).length!==47)throw new Error('追加データの形式が不正です');
+  if(data.schema!==schema||data.model!==(profile.habitatContext?HABITAT_CONTEXT_MODEL:profile.waterProxy?'spatial-exploration-1.4.0-water-proxy-v1':profile.elevation?'spatial-exploration-1.4.0':SPATIAL_MODEL)||Object.keys(data.summary||{}).length!==47)throw new Error('追加データの形式が不正です');
   for(let p=1;p<=47;p++){const r=data.summary[p];if(!r||!validAreas(r.areas)||!validTotals(r)||!Number.isSafeInteger(r.meshes)||r.meshes<0)throw new Error('集計データが不正です');await yieldValidation();}
   for(const [id,rules] of Object.entries(data.rules||{})){if(!/^\d{1,5}$/.test(id)||!Array.isArray(rules)||rules.length>100)throw new Error('環境条件が不正です');for(const r of rules)if(!/^H\d{3,4}$/.test(r.id)||typeof r.label!=='string'||r.label.length>500||!Array.isArray(r.baseClasses)||r.baseClasses.some(c=>!Number.isInteger(c)||c<1||c>15)||!Array.isArray(r.classes)||r.classes.some(c=>!Number.isInteger(c)||c<1||c>15)||!Array.isArray(r.elevation)||r.elevation.some(c=>!Number.isInteger(c)||c<0||c>3)||typeof r.supported!=='boolean'||typeof r.edge!=='boolean'||typeof r.rice!=='boolean'||typeof r.river!=='boolean'||!Number.isInteger(r.vegetation)||r.vegetation<0||r.vegetation>5||!Array.isArray(r.limitations)||r.limitations.some(v=>typeof v!=='string'||v.length>500)||typeof r.coast!=='boolean'||typeof r.water!=='boolean'||typeof r.built!=='boolean'||!Array.isArray(r.pending)||r.pending.some(p=>typeof p!=='string'))throw new Error('環境条件が不正です');}
+  if(delivery?.queryOnly&&!profile.habitatContext)throw new Error('条件別データの用途が不正です');
+  if(profile.habitatContext&&!queryInfo)throw new Error('追加の生息環境には条件別データが必要です');
+  for(const rules of Object.values(data.rules))for(const r of rules){
+    if((r.context!==undefined||r.contextFlag!==undefined)&&(!profile.habitatContext||!Object.hasOwn(HABITAT_CONTEXTS,r.context)||HABITAT_CONTEXTS[r.context]!==r.contextFlag))throw new Error('追加の生息環境の条件が不正です');
+  }
   for(const rules of Object.values(data.rules))for(const r of rules)if(r.supported&&(publicationRule(r,profile).supported===false||(profile.elevation&&r.elevation.length<4&&r.elevationRequired!==true)))throw new Error('保留中または必須条件を省略した環境が有効です');
   if(geographyInfo){
     const g=geographyData;
@@ -74,7 +79,7 @@ export async function loadSpatial(catalog){
     return d.cells;
   });
   async function prepare(signal){
-    if(!manifest){const loaded=await json('manifest.json',3000000,true),next=loaded?.value;if(geographyInfo&&loaded?.sha256!==geographyInfo.sourceManifestSHA256)throw new Error('地域と地図データの版が一致しません');if(next?.schema!==schema||next.model!==data.model||!Array.isArray(next.tiles)||next.tiles.length>5000||!validInfo(next.overview,'overview'))throw new Error('追加地図の形式が不正です');
+    if(!manifest){const loaded=await json('manifest.json',3000000,true),next=loaded?.value;if(geographyInfo&&loaded?.sha256!==geographyInfo.sourceManifestSHA256)throw new Error('地域と地図データの版が一致しません');if(next?.schema!==schema||next.model!==data.model||!Array.isArray(next.tiles)||next.tiles.length>5000||!delivery?.queryOnly&&!validInfo(next.overview,'overview'))throw new Error('追加地図の形式が不正です');
       const ids=new Set();for(const t of next.tiles){if(!/^(?:hokkaido|tohoku|kanto|chubu|kinki|chugoku|shikoku|kyushu|okinawa)-\d{2,3}-\d{2,3}$/.test(t.id)||ids.has(t.id)||!validInfo(t,t.id)||!Array.isArray(t.bounds)||t.bounds.length!==4||t.bounds.some(v=>!Number.isInteger(v)||v<0||v>25000)||t.bounds[0]>=t.bounds[2]||t.bounds[1]>=t.bounds[3]||!Array.isArray(t.prefs)||t.prefs.some(p=>!Number.isInteger(p)||p<1||p>47))throw new Error('追加地図の範囲が不正です');ids.add(t.id);}manifest=next;
     }
   }

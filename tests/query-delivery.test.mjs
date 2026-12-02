@@ -38,3 +38,25 @@ test('lazy query indexes cannot name remote, traversing or unversioned files',()
   assert.equal(Object.keys(validateQueryIndex(index,group,hash)).length,47);
   for(const file of ['https://example.com/x','../private.json','query-pref.json.gz'])assert.throws(()=>validateQueryIndex({...index,prefectures:{...index.prefectures,1:{...info(1),file}}},group,hash));
 });
+
+test('map fetch chooses the lighter partition set and skips a view without eligible prefectures',async()=>{
+  const full={file:'all',bytes:500000,decodedBytes:1000};
+  const prefectures=Object.fromEntries(Array.from({length:47},(_,i)=>[i+1,{file:'pref-'+(i+1),bytes:i<9?5000:250000,decodedBytes:100}]));
+  const delivery={groups:{[group]:{...entry,map:full,prefectures}},species:{1:group}};
+  const requests=[];
+  const q=createQueryDelivery(delivery,data,async info=>{
+    requests.push(info.file);
+    const pref=Number(info.file.split('-')[1]);
+    return {...header,cells:pref?[[10000,15000,pref,0,Array(16).fill(0),[]]]:[]};
+  },hash);
+  assert.equal(await q.mapFor('1',[]),null);
+  assert.deepEqual(requests,[]);
+  const narrow=await q.mapFor('1',[1,2,3,4,5,6,7,8,9]);
+  assert.deepEqual(narrow.cells.map(row=>row[2]),[1,2,3,4,5,6,7,8,9]);
+  assert.equal(requests.length,9);
+  assert.ok(!requests.includes('all'));
+  assert.deepEqual((await q.mapFor('1',[10,11])).cells,[]);
+  assert.equal(requests.at(-1),'all');
+  await q.mapFor('1',[12]);
+  assert.equal(requests.length,10,'a cached whole map avoids additional downloads');
+});

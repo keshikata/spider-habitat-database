@@ -36,7 +36,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:900px){.analysis-controls{grid-template-columns:minmax(0,1fr) 145px}.habitat-control{grid-column:auto}.analysis-controls{padding:16px}.habitat-picker .picker-panel{width:calc(100vw - 32px)}}
 @media(max-width:600px){.analysis-controls{grid-template-columns:minmax(0,1fr)}.habitat-control{grid-column:auto}.comparison-add,.genus-controls{align-items:stretch}.comparison-add>span:first-child,.genus-controls>span:first-child{flex-basis:100%}.comparison-add>.species-picker,.genus-controls>.species-picker{flex:1 1 100%}.genus-controls>button{white-space:normal}.nav-button{padding-inline:4px}}
 
-#rule-audit-search{display:block;width:100%;max-width:520px;margin:8px 0 12px}.audit-table{max-height:560px;overflow:auto}.audit-table table{min-width:800px}.audit-table th{min-width:140px}.audit-table td{white-space:normal!important;min-width:140px}.audit-table small{display:block;color:var(--muted)}.proxy-label{color:#71531e!important}.habitat-picker .habitat-option .proxy-label{margin-top:4px}
+#rule-audit-search{display:block;width:100%;max-width:520px;margin:8px 0 12px}.audit-table{max-height:560px;overflow:auto}#rule-audit .audit-table table{min-width:0;table-layout:fixed}.audit-table th{width:21%}.audit-table th:last-child{width:37%}.audit-table td,.audit-table th{white-space:normal;overflow-wrap:anywhere}.audit-table small{display:block;color:var(--muted)}.proxy-label{color:#71531e!important}.habitat-picker .habitat-option .proxy-label{margin-top:4px}
 
 #compare-picker-label,#compare-genus-label{font-size:.875rem;line-height:22px}
 
@@ -104,5 +104,15 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 @media print{.map-wrap{break-inside:avoid}#map .leaflet-control-attribution{display:block!important;color:#162e43!important;background:#fff!important}}
 
 /* Group guide text by the control the reader is using. */
+@media(max-width:760px){
+  .audit-table table,.audit-table tbody{display:block}
+  .audit-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .audit-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line);padding:10px 12px;gap:4px 12px}
+  .audit-table tbody tr:last-child{border-bottom:0}
+  .audit-table tbody th,.audit-table tbody td{width:auto;padding:0;border:0;background:transparent}
+  .audit-table .audit-status{text-align:end;color:var(--muted)}
+  .audit-table .audit-condition,.audit-table .audit-reason,.audit-table td[colspan]{grid-column:1/-1}
+  .audit-table .audit-condition[data-empty]{display:none}
+}
 #guide h3{font-size:.9375rem;line-height:1.6;margin:24px 0 10px;color:var(--ink)}
 #map .leaflet-control-attribution a{text-decoration:underline;text-underline-offset:2px}

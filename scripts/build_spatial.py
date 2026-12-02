@@ -48,6 +48,10 @@ def task(job):
     altitude = bool(references and references.get('elevationStep') == 100)
     strata = 1572864 if references else 65536 if compound else 4096 if coast_lines is not None else 1024
     if altitude: strata *= 32
+    context_root = references and references.get("habitatContext")
+    if context_root:
+        from habitat_context import FLAGS
+        strata *= 2 * max(FLAGS.values())
     tile_id = f'{region}-{tx}-{ty}'
     cache = Path(output)/'cache'/f'{tile_id}.json'
     if cache.exists():
@@ -62,7 +66,10 @@ def task(job):
     x0, y0 = tx*STEP, ty*STEP
     west, east, south, north = 100+x0/80, 100+(x0+STEP)/80, y0/120, (y0+STEP)/120
     sampling = metres((south+north)/2)
-    halo = math.ceil(510/min(sampling)) + 2
+    water_proxy = references and references.get("waterProxy")
+    if context_root and not water_proxy:
+        raise ValueError("Habitat context requires the coastal source and reconciled water strata")
+    halo = math.ceil((1500 if water_proxy else 510)/min(sampling)) + 2
     with rasterio.open(paths/'lulc_2024.tif') as lc, rasterio.open(paths/'dem_10m.tif') as dem:
         if lc.crs.to_epsg()!=4326 or dem.transform!=lc.transform or dem.shape!=lc.shape:
             raise ValueError('Raster alignment differs')
@@ -74,6 +81,13 @@ def task(job):
         win=Window(c0-halo,r0-halo,c1-c0+2*halo,r1-r0+2*halo)
         cover=lc.read(1,window=win,boundless=True,fill_value=0)
         if np.any(cover>15): raise ValueError('Unknown LULC class')
+        if water_proxy:
+            if not altitude or coast_lines is not None or not references.get("excludeHeldDistances"):
+                raise ValueError("Water proxies require the clean elevation inputs")
+            from water_proxies import water_proxies
+            coast_codes, river_codes = water_proxies(cover, win, lc.transform, water_proxy, sampling)
+            if not context_root and not np.any(coast_codes[halo:-halo, halo:-halo] | river_codes[halo:-halo, halo:-halo]):
+                return None
         wb=distance_bins(cover,1,sampling)[halo:-halo,halo:-halo]
         bb=distance_bins(cover,2,sampling)[halo:-halo,halo:-halo]
         core=cover[halo:-halo,halo:-halo]
@@ -93,6 +107,13 @@ def task(job):
                            transform=transform(win,lc.transform),fill=0,dtype='uint8',all_touched=True) if coast_lines else np.zeros(cover.shape,dtype='uint8')
             cb=distance_bins(mask,1,sampling)[halo:-halo,halo:-halo]
             keys+=cb.astype(np.int32)*1024
+        if water_proxy:
+            keys += coast_codes[halo:-halo, halo:-halo] * 1024
+            keys += river_codes[halo:-halo, halo:-halo] * 65536
+        if context_root:
+            from habitat_context import STRIDE as CONTEXT_STRIDE, context_flags
+            context = context_flags(cover, coast_codes, win, lc.transform, context_root, region, sampling)
+            keys = keys.astype(np.int64) + CONTEXT_STRIDE * context[halo:-halo, halo:-halo].astype(np.int64)
         if compound:
             fb,rb=landscape_distance_bins(cover,sampling)
             fb=fb[halo:-halo,halo:-halo];rb=rb[halo:-halo,halo:-halo]

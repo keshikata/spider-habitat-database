@@ -14,8 +14,8 @@ const manifest=JSON.parse(fs.readFileSync(path.join(root,'data/spatial/manifest.
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const checked=[];
 const firstQuery=Object.values(delivery.query?.groups||{})[0];
-const spatial=[delivery.summary,delivery.geography,delivery.prefectures['43'],manifest.overview,manifest.tiles[0],delivery.query?.metadata,delivery.query?.geography,delivery.query?.runs,firstQuery?.summary,firstQuery?.map,firstQuery?.index,firstQuery?.national,Object.values(delivery.query?.recorded||{})[0]].filter(Boolean).map(i=>'data/spatial/'+i.file);
-const names=[...APPLICATION_ASSETS.filter(n=>n!=='_headers'),'data/search.json.gz','data/taxonomy-crosswalk.json','data/spatial/delivery-manifest.json','data/spatial/manifest.json',...spatial,'slides/manifest.json','slides/page-01.png','slides/page-06.png','slides/page-20.png'];
+const spatial=[delivery.summary,delivery.geography,delivery.prefectures?.['43'],delivery.queryOnly?null:manifest.overview,manifest.tiles[0],delivery.query?.metadata,delivery.query?.geography,delivery.query?.runs,firstQuery?.summary,firstQuery?.map,firstQuery?.index,firstQuery?.national,Object.values(delivery.query?.recorded||{})[0]].filter(Boolean).map(i=>'data/spatial/'+i.file);
+const names=[...APPLICATION_ASSETS.filter(n=>n!=='_headers'),'data/search.json.gz','data/taxonomy-crosswalk.json','data/spatial/delivery-manifest.json','data/spatial/manifest.json',...spatial,'slides/manifest.json','slides/page-01.png','slides/page-06.png','slides/page-20.png',...(delivery.queryOnly?['metadata.xml']:[])];
 const required={'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','cross-origin-opener-policy':'same-origin','cross-origin-resource-policy':'same-origin'};
 const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
 const csp=headers.match(/^\s+Content-Security-Policy: (.+)$/m)?.[1].trim();assert.ok(csp);
@@ -26,6 +26,7 @@ async function check(name){
   assert.equal(response.headers.get('content-security-policy'),csp,name+' CSP');
   assert.equal(response.headers.get('permissions-policy'),'geolocation=(), camera=(), microphone=(), payment=(), usb=()',name+' permissions');
   const bytes=Buffer.from(await response.arrayBuffer());
+  if(name==='metadata.xml')assert.match(response.headers.get('content-type')||'',/^(?:application|text)\/xml(?:;|$)/);
   if(name===sharing.image)assert.match(response.headers.get('content-type')||'',/^image\/png(?:;|$)/);
   assert.equal(hash(bytes),hash(fs.readFileSync(path.join(root,name))),name+' deployment content');
   const cache=response.headers.get('cache-control')||'';

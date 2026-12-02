@@ -1,5 +1,11 @@
 # 公開後の作業
 
+## 現在の配信状況
+
+2026年12月2日に[標高機能を公開](https://spider-habitat-atlas.pages.dev/)しました。公開中の版は108環境に対応しています。海岸・河川の近似と建物・里山などの追加条件を含む141環境の版は公開候補です。更新時は[公開用フォルダーの確認](release-checklist.md)と[標高の承認条件](elevation-release-readiness.md)を参照してください。
+
+以下は各時点の作業記録です。古い保留や確認結果は記載日の状況を示します。
+
 初回公開日：2026-10-08（日本時間）。[日本産クモ類 生息候補地データベース](https://spider-habitat-atlas.pages.dev/)をCloudflare Pagesへ公開した。Functions・有料ストレージ・独自ドメインは追加していない。
 
 ## 初回版の記録

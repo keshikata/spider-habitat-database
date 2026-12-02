@@ -9,7 +9,7 @@ export function elevationThresholds(value={}){
   return Number.isInteger(lowlandMax)&&Number.isInteger(mountainMin)&&lowlandMax>=100&&lowlandMax<ELEVATION_LIMIT&&mountainMin>lowlandMax&&mountainMin<=ELEVATION_LIMIT&&lowlandMax%ELEVATION_STEP===0&&mountainMin%ELEVATION_STEP===0?{lowlandMax,mountainMin}:{...DEFAULT_ELEVATION_THRESHOLDS};
 }
 export function heightBand(key,settings){
-  const bin=Math.floor(key/ELEVATION_STRIDE);
+  const bin=Math.floor((key%ELEVATION_STRATA)/ELEVATION_STRIDE);
   if(bin===ELEVATION_MISSING)return 3;
   const {lowlandMax,mountainMin}=elevationThresholds(settings),height=bin*ELEVATION_STEP;
   return height<lowlandMax?0:height<mountainMin?1:2;
@@ -30,7 +30,7 @@ export function elevationMask(base,settings){
   if(masks.has(signature))return masks.get(signature);
   const mappedBands=Array.from({length:32},(_,bin)=>bin===ELEVATION_MISSING?3:bin*ELEVATION_STEP<thresholds.lowlandMax?0:bin*ELEVATION_STEP<thresholds.mountainMin?1:2);
   // Numeric consumers avoid a Proxy/string/regex round trip for every pixel key.
-  const matches=key=>Number.isSafeInteger(key)&&key>=0&&key<ELEVATION_STRATA?base[key%ELEVATION_STRIDE+mappedBands[Math.floor(key/ELEVATION_STRIDE)]*16]:0;
+  const matches=key=>Number.isSafeInteger(key)&&key>=0?base[key%ELEVATION_STRIDE+mappedBands[Math.floor((key%ELEVATION_STRATA)/ELEVATION_STRIDE)]*16]:0;
   const target={length:ELEVATION_STRATA,some:callback=>base.some(callback),matches};
   const mask=new Proxy(target,{get(object,property){
     if(typeof property!=='string'||!/^\d+$/.test(property))return object[property];

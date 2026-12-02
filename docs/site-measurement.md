@@ -1,5 +1,7 @@
 # 検索流入とアクセス解析の設定
 
+2026年12月2日公開の標高版でもSearch Consoleの所有権確認タグとサイトマップを維持しています。計測は本番ホストに限り、ローカル版の操作は集計しません。以下は設定時の記録です。
+
 2026年10月19日。対象は https://spider-habitat-atlas.pages.dev/ 。Search ConsoleとCloudflare Web Analyticsを使用する。GA4・広告連携・有料サービスは追加しない。
 
 ## 設定と確認場所

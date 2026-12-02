@@ -3,10 +3,15 @@ export function validDeliveryInfo(info,prefix){
   return Boolean(info&&/^[a-f0-9]{64}$/.test(info.sha256)&&info.file===`${prefix}-${info.sha256.slice(0,12)}.json.gz`&&Number.isSafeInteger(info.bytes)&&info.bytes>0&&info.bytes<=26214400&&Number.isSafeInteger(info.decodedBytes)&&info.decodedBytes>0&&info.decodedBytes<=64000000);
 }
 export function validateDelivery(value){
-  if(value?.schema!==1||!/^[a-f0-9]{64}$/.test(value.sourceManifestSHA256)||!validDeliveryInfo(value.summary,'summary')||!validDeliveryInfo(value.geography,'geography-index'))throw new Error('配信データの情報が不正です');
-  for(const [group,prefix] of [['prefectures','map-pref-'],['regions','map-region-']]){
-    if(Object.keys(value[group]||{}).length!==47)throw new Error('配信地域の情報が不正です');
-    for(let p=1;p<=47;p++){const info=value[group][p];if(!validDeliveryInfo(info,prefix+p)||!Number.isInteger(info.cells)||info.cells<0||info.cells>20000)throw new Error('配信区画の情報が不正です');}
+  if(value?.schema!==1||!/^[a-f0-9]{64}$/.test(value.sourceManifestSHA256))throw new Error('配信データの情報が不正です');
+  if(value.queryOnly===true){
+    if(!value.query||['summary','geography','prefectures','regions'].some(k=>Object.hasOwn(value,k)))throw new Error('条件別配信の情報が不正です');
+  }else{
+    if(value.queryOnly!==undefined||!validDeliveryInfo(value.summary,'summary')||!validDeliveryInfo(value.geography,'geography-index'))throw new Error('配信データの情報が不正です');
+    for(const [group,prefix] of [['prefectures','map-pref-'],['regions','map-region-']]){
+      if(Object.keys(value[group]||{}).length!==47)throw new Error('配信地域の情報が不正です');
+      for(let p=1;p<=47;p++){const info=value[group][p];if(!validDeliveryInfo(info,prefix+p)||!Number.isInteger(info.cells)||info.cells<0||info.cells>20000)throw new Error('配信区画の情報が不正です');}
+    }
   }
   if(value.query){
     const q=value.query;
@@ -20,11 +25,11 @@ export function validateDelivery(value){
   return value;
 }
 export function validateQueryIndex(value,id,sourceManifestSHA256){if(value?.schema!==1||value.group!==id||value.sourceManifestSHA256!==sourceManifestSHA256||Object.keys(value.prefectures||{}).length!==47||Array.from({length:47},(_,i)=>i+1).some(p=>!validDeliveryInfo(value.prefectures[p],'query-pref-'+id+'-'+p)))throw new Error('県別配信の索引が不正です');return value.prefectures;}
-export function deliveryAssets(d,read){return[d.summary,d.geography,...Object.values(d.prefectures),...Object.values(d.regions),...(d.query?[d.query.metadata,d.query.geography,d.query.runs,...Object.values(d.query.recorded||{}),...Object.entries(d.query.groups).flatMap(([id,g])=>[g.summary,g.map,...(g.national?[g.national]:[]),...(g.index?[g.index,...Object.values(validateQueryIndex(read(g.index),id,d.sourceManifestSHA256))]:Object.values(g.prefectures||{}))])]:[])];}
+export function deliveryAssets(d,read){return[...(d.queryOnly?[]:[d.summary,d.geography,...Object.values(d.prefectures),...Object.values(d.regions)]),...(d.query?[d.query.metadata,d.query.geography,d.query.runs,...Object.values(d.query.recorded||{}),...Object.entries(d.query.groups).flatMap(([id,g])=>[g.summary,g.map,...(g.national?[g.national]:[]),...(g.index?[g.index,...Object.values(validateQueryIndex(read(g.index),id,d.sourceManifestSHA256))]:Object.values(g.prefectures||{}))])]:[])];}
 
 export function createDeliveryCache(read,maxBytes=48000000){
   const cache=new Map();let size=0;
-  return async(info,signal)=>{
+  const get=async(info,signal)=>{
     signal?.throwIfAborted();
     if(cache.has(info.file)){const entry=cache.get(info.file);cache.delete(info.file);cache.set(info.file,entry);return entry.value;}
     const value=await read(info,signal);signal?.throwIfAborted();
@@ -32,4 +37,6 @@ export function createDeliveryCache(read,maxBytes=48000000){
     if(info.decodedBytes<=maxBytes){while(size+info.decodedBytes>maxBytes&&cache.size){const key=cache.keys().next().value;size-=cache.get(key).bytes;cache.delete(key);}const old=cache.get(info.file);if(old)size-=old.bytes;cache.set(info.file,{value,bytes:info.decodedBytes});size+=info.decodedBytes;}
     return value;
   };
+  get.has=info=>cache.has(info.file);
+  return get;
 }

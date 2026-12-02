@@ -40,5 +40,35 @@ export function createQueryDelivery(delivery,data,read,sourceManifestSHA256,veri
     const entry=mapEntries.get(info.file);
     return validateQueryPack(await read(info,signal),entry,'map',data,sourceManifestSHA256);
   });
-  return {summaryFor,ensureSpecies,needsSpecies:(ids,settings)=>ids.some(id=>{const p=effectivePlan(id,settings);return p&&!cached.has(p.key);}),async mapFor(id,prefs,signal){const group=groupFor(id);if(!group)return null;const entry=delivery.groups[group];if(prefs.length>8||!entry.index&&!entry.prefectures)return maps(entry.map,signal);if(entry.index&&!indexes.has(group)){const parts=validateQueryIndex(await read(entry.index,signal),group,sourceManifestSHA256);indexes.set(group,parts);for(const info of Object.values(parts))mapEntries.set(info.file,entry);}const parts=indexes.get(group)||entry.prefectures,result=[];let i=0;async function worker(){while(i<prefs.length){signal?.throwIfAborted();const p=prefs[i++],value=await maps(parts[p],signal);if(value.cells.some(r=>r[2]!==p))throw new Error('広域図の県が一致しません');result.push(value);}}await Promise.all([worker(),worker()]);return result.length?{...result[0],cells:result.flatMap(r=>r.cells)}:null;}};
+  async function mapFor(id,prefs,signal){
+    const group=groupFor(id);
+    if(!group||!prefs.length)return null;
+    const entry=delivery.groups[group];
+    // A broad view needs one request. For a smaller view, compare the actual
+    // compressed sizes and allow a small per-file cost for parallel requests.
+    if(maps.has(entry.map)||prefs.length>16||(!entry.index&&!entry.prefectures))return maps(entry.map,signal);
+    if(entry.index&&!indexes.has(group)){
+      const parts=validateQueryIndex(await read(entry.index,signal),group,sourceManifestSHA256);
+      indexes.set(group,parts);
+      for(const info of Object.values(parts))mapEntries.set(info.file,entry);
+    }
+    const parts=indexes.get(group)||entry.prefectures;
+    const requestCost=8192;
+    const partitionCost=prefs.reduce((cost,p)=>maps.has(parts[p])?cost:cost+parts[p].bytes+requestCost,0);
+    if(prefs.length>1&&partitionCost>=entry.map.bytes+requestCost)return maps(entry.map,signal);
+    const result=new Array(prefs.length);
+    let next=0;
+    async function worker(){
+      while(next<prefs.length){
+        signal?.throwIfAborted();
+        const i=next++,pref=prefs[i],value=await maps(parts[pref],signal);
+        if(value.cells.some(r=>r[2]!==pref))throw new Error('広域図の県が一致しません');
+        result[i]=value;
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4,prefs.length)},worker));
+    return {...result[0],cells:result.flatMap(r=>r.cells)};
+  }
+  return {summaryFor,ensureSpecies,
+    needsSpecies:(ids,settings)=>ids.some(id=>{const p=effectivePlan(id,settings);return p&&!cached.has(p.key);}),mapFor};
 }

@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {queryCompiler} from '../site/query-model.js';
-import {ELEVATION_STRIDE} from '../site/elevation.js';
+import {ELEVATION_STRIDE,ELEVATION_STRATA} from '../site/elevation.js';
 import {prefecturesFor} from '../site/model.js';
 import {recordScope} from '../site/record-geography.js';
 
@@ -29,7 +29,7 @@ export function packQueryPrefectures(cells,header,group,pack){
 
 export function packQueryDelivery(data,geography,ordinary,regional,sourceManifestSHA256,pack,onProgress=()=>{}){
   const elevation=data.schema===6;
-  const totals=row=>{let total=0,missing=0,elevationMissing=0;for(const [k,v] of Object.entries(row.areas)){const key=Number(k);total+=v;if(key%1024<64)missing+=v;if(elevation?Math.floor(key/ELEVATION_STRIDE)===31:(key>>>4&3)===3)elevationMissing+=v;}return {...row,areas:{},total,missing,elevationMissing};};
+  const totals=row=>{let total=0,missing=0,elevationMissing=0;for(const [k,v] of Object.entries(row.areas)){const key=Number(k);total+=v;if(key%1024<64)missing+=v;if(elevation?Math.floor((key%ELEVATION_STRATA)/ELEVATION_STRIDE)===31:(key>>>4&3)===3)elevationMissing+=v;}return {...row,areas:{},total,missing,elevationMissing};};
   const {summary,...metadata}=data;
   const {tiles,overview,...geo}=geography;
   const query={schema:1,metadata:pack('query-metadata',{...metadata,summary:Object.fromEntries(Object.entries(summary).map(([p,r])=>[p,totals(r)]))}),geography:pack('query-geography',{...geo,regions:Object.fromEntries(Object.entries(geo.regions).map(([id,r])=>[id,totals(r)])),tiles:{}}),runs:pack('query-runs',{schema:1,sourceManifestSHA256,tiles}),species:{},groups:{}};

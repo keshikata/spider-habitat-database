@@ -33,7 +33,7 @@ export function queryCompiler(rules,knownSignatures=null){
   }
   if(!contextMask)for(let river=0;river<riverCount;river++)for(let coast=0;coast<coastCount;coast++)for(let base=0;base<QUERY_BASES;base++)signature(base,coast,river,0);
   return {habitats:active.map(r=>r.id),signatures,lookup,key(raw,elevation){
-    const key=elevation?raw%ELEVATION_STRIDE:raw,coast=coastEnabled?(key>>>10&3):0,river=riverEnabled?(key>>>16&3):0,base=compactBase(key);
+    const key=elevation?raw%ELEVATION_STRIDE:raw%ELEVATION_STRATA,coast=coastEnabled?(key>>>10&3):0,river=riverEnabled?(key>>>16&3):0,base=compactBase(key);
     const sig=contextMask?signature(base,coast,river,Math.floor(raw/ELEVATION_STRATA)&contextMask):lookup[base+QUERY_BASES*(coast+river*coastCount)];
     const height=elevation?Math.floor((raw%ELEVATION_STRATA)/ELEVATION_STRIDE):raw>>>4&3;
     return sig?sig*QUERY_STRIDE+height*16+(key>>>6&15):0;

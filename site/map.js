@@ -24,7 +24,8 @@ const validCell=(x,y,counts)=>Number.isInteger(x)&&x>=1600&&x<=4400&&Number.isIn
 const bounds=(x,y,step)=>({x,y,west:100+x/80,east:100+(x+step)/80,south:y/120,north:(y+step)/120});
 
 export function createHabitatMap(catalog, formatArea, unit){
-  const $=id=>document.getElementById(id),m=L.map('map',{zoomControl:true,preferCanvas:true,minZoom:4,maxZoom:14,zoomAnimation:false,trackResize:false}).setView([36.5,137.5],5);
+  const $=id=>document.getElementById(id),m=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:4,maxZoom:14,zoomAnimation:false,trackResize:false}).setView([36.5,137.5],5);
+  L.control.zoom({zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(m);
   const tile=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'no-referrer',attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'});
   // Locally rendered place names give orientation without requesting background tiles.
   const places=[['北海道',43.2,142.5],['東北',39.4,140.8],['関東',36.3,139.5],['中部',36.2,137.4],['近畿',34.7,135.7],['中国',34.9,132.6],['四国',33.6,133.5],['九州',32.5,130.8],['沖縄',26.3,127.8]];
@@ -44,18 +45,54 @@ export function createHabitatMap(catalog, formatArea, unit){
   const layer=new Layer().addTo(m),scale=L.control.scale({imperial:false}).addTo(m);
   new ResizeObserver(()=>{scale.getContainer().style.marginBottom=(Math.ceil(m.attributionControl.getContainer().getBoundingClientRect().height)+5)+'px';}).observe(m.attributionControl.getContainer());
   const controls=L.control({position:'topright'});
+  let closeExpansion;
   controls.onAdd=()=>{
     const panel=L.DomUtil.create('div','map-actions');L.DomEvent.disableClickPropagation(panel);L.DomEvent.disableScrollPropagation(panel);
-    const add=(label,action,pressed)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.title=label;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.onclick=()=>action(b);panel.append(b);return b;};
-    add('全国へ',()=>m.setView([36.5,137.5],5));
+    const add=(label,action,pressed,target=panel)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.title=label;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.onclick=()=>action(b);target.append(b);return b;};
     add('候補範囲へ',()=>fit());
-    add('候補を隠す',b=>{const hidden=b.getAttribute('aria-pressed')!=='true';layer.canvas.hidden=hidden;m.closePopup();b.setAttribute('aria-pressed',String(hidden));b.textContent=hidden?'候補を表示':'候補を隠す';},false);
-    add('地図を広げる',b=>{const wrap=$('map').closest('.map-wrap'),expanded=wrap.classList.toggle('map-expanded');document.body.classList.toggle('map-is-expanded',expanded);if(expanded){wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','環境候補マップ');}else{for(const attr of ['role','aria-modal','aria-label'])wrap.removeAttribute(attr);}b.setAttribute('aria-pressed',String(expanded));b.textContent=expanded?'元の大きさ':'地図を広げる';m.invalidateSize();},false);
-    const close=()=>{if($('map').closest('.map-wrap').classList.contains('map-expanded')){panel.lastElementChild.click();panel.lastElementChild.focus();}};
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const wrap=$('map').closest('.map-wrap');if(!wrap.classList.contains('map-expanded'))return;const items=[...wrap.querySelectorAll('button:not(:disabled),select,a[href],[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
+    const menu=document.createElement('details'),trigger=document.createElement('summary'),options=document.createElement('div');
+    trigger.textContent='地図の操作';
+    menu.append(trigger,options);
+    panel.append(menu);
+    add('全国へ',()=>m.setView([36.5,137.5],5),undefined,options);
+    add('候補を隠す',b=>{const hidden=b.getAttribute('aria-pressed')!=='true';layer.canvas.hidden=hidden;m.closePopup();b.setAttribute('aria-pressed',String(hidden));b.textContent=hidden?'候補を表示':'候補を隠す';},false,options);
+    const wrap=$('map').closest('.map-wrap');
+    const expand=add('地図を広げる',()=>setExpanded(!wrap.classList.contains('map-expanded')),false,options);
+    function setExpanded(expanded){
+      wrap.classList.toggle('map-expanded',expanded);
+      document.body.classList.toggle('map-is-expanded',expanded);
+      wrap.setAttribute('role',expanded?'dialog':'region');
+      if(expanded){
+        wrap.setAttribute('aria-modal','true');
+        wrap.setAttribute('aria-label','環境候補マップ');
+      }else{
+        wrap.removeAttribute('aria-modal');
+        wrap.removeAttribute('aria-label');
+      }
+      expand.setAttribute('aria-pressed',String(expanded));
+      expand.textContent=expanded?'元の大きさ':'地図を広げる';
+      m.invalidateSize();
+    }
+    closeExpansion=restoreFocus=>{
+      if(!wrap.classList.contains('map-expanded'))return;
+      setExpanded(false);
+      if(restoreFocus)(menu.open?expand:trigger).focus();
+    };
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#map-help:popover-open'))closeExpansion(true);if(e.key==='Tab'){const wrap=$('map').closest('.map-wrap');if(!wrap.classList.contains('map-expanded'))return;const items=[...wrap.querySelectorAll('button:not(:disabled),select,summary,a[href],[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
     return panel;
   };controls.addTo(m);
-  const retry=()=>{const status=$('map-status');status.replaceChildren(document.createTextNode('地図データを読み込めませんでした。'));const button=document.createElement('button');button.className='small-button';button.textContent='再読込';button.onclick=()=>render(latestOptions);status.append(button);};
+  const retry=()=>{
+    const status=$('map-status'),button=document.createElement('button');
+    button.type='button';
+    button.className='small-button';
+    button.textContent='地図を再読み込み';
+    button.onclick=async()=>{
+      const restoreFocus=document.activeElement===button;
+      await render(latestOptions);
+      if(restoreFocus&&document.activeElement===document.body)(status.querySelector('button')||$('map')).focus({preventScroll:true});
+    };
+    status.replaceChildren(document.createTextNode('地図データを読み込めませんでした。'),button);
+  };
   function coarse(){const set=new Set(prefs),groups=new Map();for(const row of overview.cells){const[x,y,p,counts]=row;if(!set.has(p))continue;const key=x+','+y;let c=groups.get(key);if(!c){c={...bounds(x,y,8),counts:Array(16).fill(0),prefs:[]};groups.set(key,c);}c.prefs.push(p);for(let k=0;k<16;k++)c.counts[k]+=counts[k];}return [...groups.values()];}
   async function prepare(signal,skipOverview=false){
     if(skipOverview)return; // Spatial data validates its own manifest; no legacy map assets are required.
@@ -70,7 +107,7 @@ export function createHabitatMap(catalog, formatArea, unit){
     if(!ready||!species?.classes.length||!prefs.length)return;
     const own=++version;controller?.abort();controller=new AbortController();const signal=controller.signal;
     if(spatial){
-      const b=m.getBounds();$('map-status').textContent='250mの環境条件を読み込んでいます…';
+      const b=m.getBounds();$('map-status').textContent='地図データを読み込んでいます…';
       try{const result=await spatial.mapCells({bounds:{west:b.getWest(),east:b.getEast(),south:b.getSouth(),north:b.getNorth()},zoom:m.getZoom(),prefs,species,settings,signal});if(own!==version||signal.aborted)return;layer.setCells(result.cells,result.step);$('map-resolution').textContent=result.detail?'約250mメッシュ':'広域表示（拡大すると約250m）';$('map-status').textContent='';}catch(error){if(error.name!=='AbortError'&&own===version){retry();console.error(error);}}return;
     }
     layer.setCells(coarse(),8);$('map-resolution').textContent='広域表示（拡大すると約1km）';
@@ -84,5 +121,5 @@ export function createHabitatMap(catalog, formatArea, unit){
   async function render(options){latestOptions=options;spatial=options.spatial;settings=options.settings;updateElevationCredit(spatial?.profile);species=options.species;prefs=options.prefs;const own=++version;controller?.abort();controller=new AbortController();layer.setCells([],1);m.closePopup();if(!species.classes.length||!prefs.length){ready=false;$('map-status').textContent=!species.classes.length?(species.availableClassCount?'対象の土地被覆がすべてオフです。ボタンをオンにすると候補を表示します。':species.publicationHoldCount?'選択した生息環境は計算保留です。「方法と出典」で理由を確認できます。':'選択した生息環境は、現在のデータでは判定できません。'):'選択範囲にこの種の県別記録はありません。';return;}$('map-status').textContent='環境候補を読み込んでいます…';try{await prepare(controller.signal,Boolean(spatial));if(own!==version)return;ready=true;if(options.fit){ready=false;fit();ready=true;}await update();}catch(error){if(error.name!=='AbortError'&&own===version){retry();console.error(error);}}}
   m.on('moveend',update);
   new ResizeObserver(()=>{if($('map').clientWidth&&$('map').clientHeight)m.invalidateSize({animate:false});}).observe($('map'));
-  return {render,fit,bounds(){const b=m.getBounds();return {west:b.getWest(),east:b.getEast(),south:b.getSouth(),north:b.getNorth()};},resize(){m.invalidateSize();layer.redraw();},closePopup(){m.closePopup();},suspend(){ready=false;version++;controller?.abort();},setBasemap(value){value==='pale'?tile.addTo(m):m.removeLayer(tile);refreshPlaceLabels();}};
+  return {render,fit,bounds(){const b=m.getBounds();return {west:b.getWest(),east:b.getEast(),south:b.getSouth(),north:b.getNorth()};},resize(){m.invalidateSize();layer.redraw();},closePopup(){m.closePopup();},suspend(){ready=false;version++;controller?.abort();closeExpansion?.(false);},setBasemap(value){value==='pale'?tile.addTo(m):m.removeLayer(tile);refreshPlaceLabels();}};
 }

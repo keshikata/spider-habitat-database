@@ -6,28 +6,43 @@ import {createHash} from 'node:crypto';
 import {APPLICATION_ASSETS,checkPublicPaths,verifyAssetDigest} from './public-assets.mjs';
 import {validateDelivery,deliveryAssets} from '../site/delivery.js';
 import {checkSharing} from './check-sharing.mjs';
-import {publicationProfile,publicationRule} from '../site/publication-policy.js';
+import {ADDITIONAL_HABITAT_IDS,publicationProfile,publicationRule,publicStratum} from '../site/publication-policy.js';
 
 const root=path.resolve(process.argv[2]||'output/public-site');
 const sharing=checkSharing(root);
 const read=name=>JSON.parse(fs.readFileSync(path.join(root,name)));
-const delivery=validateDelivery(read('data/spatial/delivery-manifest.json')),manifest=read('data/spatial/manifest.json');
-
-const summaryInfo=delivery.queryOnly?delivery.query.metadata:delivery.summary;
-const summary=JSON.parse(gunzipSync(fs.readFileSync(path.join(root,'data/spatial',summaryInfo.file)),{maxOutputLength:summaryInfo.decodedBytes}));
-if(delivery.query?.catalogSHA256)assert.equal(createHash('sha256').update(JSON.stringify(read('data/search.json'))).digest('hex'),delivery.query.catalogSHA256,'Catalog and scoped summaries');
-const profile=publicationProfile(summary,{allowLocalPreview:process.argv.includes('--local-preview')});
-assert.ok(!profile.preview||root.startsWith(path.resolve('local')+path.sep),'Preview must not be a public output');
-if(delivery.queryOnly)assert.ok(profile.habitatContext,'Query-only distribution requires habitat context');
-if(profile.waterProxy)assert.ok(delivery.query,"The water preview requires partitioned query delivery");
-const infos=[...deliveryAssets(delivery,info=>{const b=fs.readFileSync(path.join(root,'data/spatial',info.file));verifyAssetDigest(b,info,info.file);return JSON.parse(gunzipSync(b,{maxOutputLength:info.decodedBytes}));}),...(profile.waterProxy?[]:[manifest.overview]),...manifest.tiles];
-assert.ok(Object.values(summary.rules).flat().every(r=>!r.supported||(publicationRule(r,profile).supported!==false&&(!profile.elevation||r.elevation.length===4||r.elevationRequired===true))),'A held condition must not be dropped from an evaluated habitat');
-const allowed=new Set([...APPLICATION_ASSETS,'data/search.json','data/search.json.gz','data/taxonomy-crosswalk.json','data/spatial/manifest.json','data/spatial/delivery-manifest.json',...infos.map(i=>'data/spatial/'+i.file),'slides/manifest.json',...Array.from({length:20},(_,i)=>`slides/page-${String(i+1).padStart(2,'0')}.png`)]);
-if(profile.habitatContext&&!profile.preview)allowed.add('metadata.xml');
-const files=checkPublicPaths(root,allowed),hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-assert.equal(hash(fs.readFileSync(path.join(root,'data/spatial/manifest.json'))),delivery.sourceManifestSHA256);
-const infoByFile=new Map(infos.map(info=>['data/spatial/'+info.file,info]));
-if(profile.habitatContext&&!profile.preview)infoByFile.set('metadata.xml',summary.jmpMetadata);
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const infoByFile=new Map();
+const allowed=new Set([...APPLICATION_ASSETS,'data/search.json','data/search.json.gz','data/taxonomy-crosswalk.json','slides/manifest.json',...Array.from({length:20},(_,i)=>'slides/page-'+String(i+1).padStart(2,'0')+'.png')]);
+function registerSpatial(directory,independent){
+  const manifestPath=directory+'/manifest.json',deliveryPath=directory+'/delivery-manifest.json';
+  const delivery=validateDelivery(read(deliveryPath)),manifest=read(manifestPath);
+  const unpack=info=>{const b=fs.readFileSync(path.join(root,directory,info.file));verifyAssetDigest(b,info,info.file);return JSON.parse(gunzipSync(b,{maxOutputLength:info.decodedBytes}));};
+  const summary=unpack(delivery.queryOnly?delivery.query.metadata:delivery.summary);
+  if(delivery.query?.catalogSHA256)assert.equal(hash(JSON.stringify(read('data/search.json'))),delivery.query.catalogSHA256,'Catalog and scoped summaries');
+  const profile=publicationProfile(summary,{allowLocalPreview:!independent&&process.argv.includes('--local-preview')});
+  assert.equal(Boolean(profile.independentContext),independent);
+  assert.ok(!profile.preview||root.startsWith(path.resolve('local')+path.sep),'Preview must not be a public output');
+  if(delivery.queryOnly)assert.ok(profile.habitatContext,'Query-only distribution requires habitat context');
+  if(profile.waterProxy)assert.ok(delivery.query,'The water preview requires partitioned query delivery');
+  const rules=Object.values(summary.rules).flat();
+  assert.ok(rules.every(r=>!r.supported||(publicationRule(r,profile).supported!==false&&(!profile.elevation||r.elevation.length===4||r.elevationRequired===true))),'A held condition must not be dropped from an evaluated habitat');
+  if(independent){
+    assert.ok(delivery.queryOnly&&summary.dem===false&&!profile.elevation&&!profile.waterProxy);
+    assert.deepEqual(new Set(rules.map(r=>r.id)),ADDITIONAL_HABITAT_IDS);
+    assert.ok(rules.every(r=>r.supported&&publicationRule(r,profile).supported));
+    for(const info of manifest.tiles)assert.ok(unpack(info).cells.every(row=>row[3].every((key,i)=>i%2||publicStratum(key,profile)===key)),info.file+' exposes a held dimension');
+  }
+  const infos=[...deliveryAssets(delivery,unpack),...(!delivery.queryOnly&&!profile.waterProxy?[manifest.overview]:[]),...manifest.tiles];
+  assert.equal(hash(fs.readFileSync(path.join(root,manifestPath))),delivery.sourceManifestSHA256);
+  allowed.add(manifestPath);allowed.add(deliveryPath);
+  for(const info of infos){const name=directory+'/'+info.file;allowed.add(name);infoByFile.set(name,info);}
+  if(profile.habitatContext&&!profile.preview&&!independent){allowed.add('metadata.xml');infoByFile.set('metadata.xml',summary.jmpMetadata);}
+  return profile;
+}
+const profile=registerSpatial('data/spatial',false);
+if(/<html\b[^>]*\bdata-additional-habitats\b/.test(fs.readFileSync(path.join(root,'index.html'),'utf8')))registerSpatial('data/spatial-additional',true);
+const files=checkPublicPaths(root,allowed);
 const slides=read('slides/manifest.json');
 assert.ok(['web-rights-reviewed-2026-10-08','web-elevation-ready-2026-10-13'].includes(slides.edition));assert.equal(slides.pages,20);
 assert.ok(!slides.demFigures||(profile.elevation&&(profile.preview||slides.elevationApproval?.receiptSHA256===profile.approval.receiptSHA256)),'DEM figures require approval');

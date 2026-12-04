@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {validateDelivery} from '../site/delivery.js';
 import {packQueryDelivery,addQueryAggregates} from './pack-query-delivery.mjs';
 import {isDeepStrictEqual} from 'node:util';
+import {ADDITIONAL_HABITAT_POLICY} from '../site/publication-policy.js';
 
 // Promotion changes attribution/approval only; tested numeric assets remain immutable.
 export function refreshDeliveryMetadata(root){
@@ -36,7 +37,7 @@ export function packSpatialDelivery(root,{query=true,onProgress,catalog=null}={}
     return {file,sha256,bytes:packed.length,decodedBytes:raw.length};
   };
   const data=read('summary.json'),queryOnly=Boolean(data.habitatContextMethod);
-  if(queryOnly&&(!query||!data.localOnly))throw new Error('Context data requires local query delivery');
+  if(queryOnly&&(!query||(!data.localOnly&&data.publicationPolicy!==ADDITIONAL_HABITAT_POLICY)))throw new Error('Context data requires query delivery');
   const {overview:regionRows,...index}=geography;
   if(!/^overview-[a-f0-9]{12}\.json\.gz$/.test(manifest.overview.file))throw new Error('Invalid overview path');
   const overviewBytes=fs.readFileSync(path.join(root,manifest.overview.file));

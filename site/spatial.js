@@ -1,4 +1,4 @@
-import {PUBLICATION_POLICY,PUBLIC_SOURCES,PUBLIC_LICENSES,HELD_LAYERS,HABITAT_CONTEXTS,HABITAT_CONTEXT_COUNT,HABITAT_CONTEXT_MODEL,publicStratum,publicationProfile,publicationRule,heldLayers} from './publication-policy.js';
+import {ADDITIONAL_HABITAT_MODEL,PUBLIC_SOURCES,PUBLIC_LICENSES,HELD_LAYERS,HABITAT_CONTEXTS,HABITAT_CONTEXT_COUNT,HABITAT_CONTEXT_MODEL,publicStratum,publicationProfile,publicationRule,heldLayers} from './publication-policy.js';
 import {ELEVATION_STRATA,elevationThresholds} from './elevation.js';
 import {excludedClasses} from './model.js';
 import {readCompressed} from './map.js';
@@ -7,8 +7,7 @@ import {recordScope,includesRecordRow,attachRegions,geographicNote,validateRegio
 import {validateDelivery,createDeliveryCache} from './delivery.js';
 import {createQueryDelivery} from './query-delivery.js';
 import {queryMask} from './query-model.js';
-const base='./data/spatial/';
-async function json(name,limit,hash=false){
+async function json(base,name,limit,hash=false){
   const r=await fetch(base+name,{credentials:'same-origin'});if(r.status===404)return null;if(!r.ok)throw new Error('追加データを取得できません');
   const reader=r.body.getReader();let length=0;const chunks=[];
   try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>limit)throw new Error('追加データが上限を超えています');chunks.push(value);}}finally{await reader.cancel();}
@@ -17,18 +16,20 @@ async function json(name,limit,hash=false){
 }
 function validInfo(info,prefix){const overview=prefix==='overview';return info&&/^[a-f0-9]{64}$/.test(info.sha256)&&info.file===prefix+'-'+info.sha256.slice(0,12)+'.json.gz'&&Number.isSafeInteger(info.bytes)&&info.bytes>0&&info.bytes<=(overview?48000000:16000000)&&Number.isSafeInteger(info.decodedBytes)&&info.decodedBytes>0&&info.decodedBytes<=(overview?128000000:32000000)&&Number.isInteger(info.cells)&&info.cells>0&&info.cells<=20000;}
 const intersects=(t,b)=>100+t.bounds[2]/320>=b.west&&100+t.bounds[0]/320<=b.east&&t.bounds[3]/480>=b.south&&t.bounds[1]/480<=b.north;
-export async function loadSpatial(catalog){
-  const deliveryInfo=await json('delivery-manifest.json',2000000),delivery=deliveryInfo?validateDelivery(deliveryInfo):null,queryInfo=delivery?.query;
-  const geographyInfo=delivery?{...(queryInfo?.geography||delivery.geography),schema:1,sourceManifestSHA256:delivery.sourceManifestSHA256}:await json('geography-manifest.json',2000);
+export async function loadSpatial(catalog,{additionalHabitats=false}={}){
+  const base=additionalHabitats?'./data/spatial-additional/':'./data/spatial/';
+  const deliveryInfo=await json(base,'delivery-manifest.json',2000000),delivery=deliveryInfo?validateDelivery(deliveryInfo):null,queryInfo=delivery?.query;
+  const geographyInfo=delivery?{...(queryInfo?.geography||delivery.geography),schema:1,sourceManifestSHA256:delivery.sourceManifestSHA256}:await json(base,'geography-manifest.json',2000);
   if(geographyInfo&&(geographyInfo.schema!==1||!/^[a-f0-9]{64}$/.test(geographyInfo.sha256)||!/^[a-f0-9]{64}$/.test(geographyInfo.sourceManifestSHA256)))throw new Error('地域データの情報が不正です');
   // Independent validated assets can load together; no map tiles are fetched here.
   const [data,geographyData]=await Promise.all([
-    delivery?readCompressed(base+(queryInfo?.metadata||delivery.summary).file,queryInfo?.metadata||delivery.summary):json('summary.json',64000000),
+    delivery?readCompressed(base+(queryInfo?.metadata||delivery.summary).file,queryInfo?.metadata||delivery.summary):json(base,'summary.json',64000000),
     geographyInfo?readCompressed(base+(delivery?geographyInfo.file:'geography.json.gz'),geographyInfo):null,
   ]);
   if(!data)throw new Error('公開用データがありません');
   const profile=publicationProfile(data,{allowLocalPreview:['127.0.0.1','localhost','[::1]'].includes(globalThis.location?.hostname)});
-  const strata=profile.elevation?ELEVATION_STRATA*(profile.habitatContext?HABITAT_CONTEXT_COUNT:1):STRATA,schema=profile.elevation?6:5;
+  if(additionalHabitats!==Boolean(profile.independentContext))throw new Error('選んだ生息環境と配信用データが一致しません');
+  const strata=profile.habitatContext?ELEVATION_STRATA*HABITAT_CONTEXT_COUNT:profile.elevation?ELEVATION_STRATA:STRATA,schema=profile.elevation?6:5;
   const validKey=v=>Number.isInteger(v)&&v>=0&&v<strata&&publicStratum(v,profile)===v&&(!profile.elevation||(v&48)===0);
   const validStrata=f=>Array.isArray(f)&&f.length%2===0&&f.length<=STRATA*2&&f.every((v,i)=>i%2?Number.isSafeInteger(v)&&v>0&&v<=100000000:validKey(v))&&f.every((v,i)=>i%2||i===0||v>f[i-2]);
   const validAreas=a=>{
@@ -42,7 +43,7 @@ export async function loadSpatial(catalog){
   let validationStart=performance.now();
   const yieldValidation=async()=>{if(performance.now()-validationStart<16)return;await new Promise(resolve=>setTimeout(resolve,0));validationStart=performance.now();};
   const validRows=(d,info,step)=>d?.schema===schema&&d.step===step&&Array.isArray(d.cells)&&d.cells.length===info.cells&&d.cells.length<=20000&&d.cells.every(r=>Array.isArray(r)&&r.length===4&&Number.isInteger(r[0])&&r[0]>=6400&&r[0]<18000&&Number.isInteger(r[1])&&r[1]>=9600&&r[1]<25000&&Number.isInteger(r[2])&&r[2]>=1&&r[2]<=47&&validStrata(r[3]));
-  if(data.schema!==schema||data.model!==(profile.habitatContext?HABITAT_CONTEXT_MODEL:profile.waterProxy?'spatial-exploration-1.4.0-water-proxy-v1':profile.elevation?'spatial-exploration-1.4.0':SPATIAL_MODEL)||Object.keys(data.summary||{}).length!==47)throw new Error('追加データの形式が不正です');
+  if(data.schema!==schema||data.model!==(profile.independentContext?ADDITIONAL_HABITAT_MODEL:profile.habitatContext?HABITAT_CONTEXT_MODEL:profile.waterProxy?'spatial-exploration-1.4.0-water-proxy-v1':profile.elevation?'spatial-exploration-1.4.0':SPATIAL_MODEL)||Object.keys(data.summary||{}).length!==47)throw new Error('追加データの形式が不正です');
   for(let p=1;p<=47;p++){const r=data.summary[p];if(!r||!validAreas(r.areas)||!validTotals(r)||!Number.isSafeInteger(r.meshes)||r.meshes<0)throw new Error('集計データが不正です');await yieldValidation();}
   for(const [id,rules] of Object.entries(data.rules||{})){if(!/^\d{1,5}$/.test(id)||!Array.isArray(rules)||rules.length>100)throw new Error('環境条件が不正です');for(const r of rules)if(!/^H\d{3,4}$/.test(r.id)||typeof r.label!=='string'||r.label.length>500||!Array.isArray(r.baseClasses)||r.baseClasses.some(c=>!Number.isInteger(c)||c<1||c>15)||!Array.isArray(r.classes)||r.classes.some(c=>!Number.isInteger(c)||c<1||c>15)||!Array.isArray(r.elevation)||r.elevation.some(c=>!Number.isInteger(c)||c<0||c>3)||typeof r.supported!=='boolean'||typeof r.edge!=='boolean'||typeof r.rice!=='boolean'||typeof r.river!=='boolean'||!Number.isInteger(r.vegetation)||r.vegetation<0||r.vegetation>5||!Array.isArray(r.limitations)||r.limitations.some(v=>typeof v!=='string'||v.length>500)||typeof r.coast!=='boolean'||typeof r.water!=='boolean'||typeof r.built!=='boolean'||!Array.isArray(r.pending)||r.pending.some(p=>typeof p!=='string'))throw new Error('環境条件が不正です');}
   if(delivery?.queryOnly&&!profile.habitatContext)throw new Error('条件別データの用途が不正です');
@@ -79,7 +80,7 @@ export async function loadSpatial(catalog){
     return d.cells;
   });
   async function prepare(signal){
-    if(!manifest){const loaded=await json('manifest.json',3000000,true),next=loaded?.value;if(geographyInfo&&loaded?.sha256!==geographyInfo.sourceManifestSHA256)throw new Error('地域と地図データの版が一致しません');if(next?.schema!==schema||next.model!==data.model||!Array.isArray(next.tiles)||next.tiles.length>5000||!delivery?.queryOnly&&!validInfo(next.overview,'overview'))throw new Error('追加地図の形式が不正です');
+    if(!manifest){const loaded=await json(base,'manifest.json',3000000,true),next=loaded?.value;if(geographyInfo&&loaded?.sha256!==geographyInfo.sourceManifestSHA256)throw new Error('地域と地図データの版が一致しません');if(next?.schema!==schema||next.model!==data.model||!Array.isArray(next.tiles)||next.tiles.length>5000||!delivery?.queryOnly&&!validInfo(next.overview,'overview'))throw new Error('追加地図の形式が不正です');
       const ids=new Set();for(const t of next.tiles){if(!/^(?:hokkaido|tohoku|kanto|chubu|kinki|chugoku|shikoku|kyushu|okinawa)-\d{2,3}-\d{2,3}$/.test(t.id)||ids.has(t.id)||!validInfo(t,t.id)||!Array.isArray(t.bounds)||t.bounds.length!==4||t.bounds.some(v=>!Number.isInteger(v)||v<0||v>25000)||t.bounds[0]>=t.bounds[2]||t.bounds[1]>=t.bounds[3]||!Array.isArray(t.prefs)||t.prefs.some(p=>!Number.isInteger(p)||p<1||p>47))throw new Error('追加地図の範囲が不正です');ids.add(t.id);}manifest=next;
     }
   }

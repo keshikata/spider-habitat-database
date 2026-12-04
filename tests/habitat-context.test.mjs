@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ELEVATION_STRATA,ELEVATION_STRIDE} from '../site/elevation.js';
-import {HABITAT_CONTEXTS,HABITAT_CONTEXT_METHOD,HABITAT_CONTEXT_PUBLICATION_POLICY,WATER_PROXY_METHOD,ELEVATION_OUTPUTS,ELEVATION_METHOD,publicationProfile,publicationRule,publicStratum} from '../site/publication-policy.js';
+import {ADDITIONAL_HABITAT_MODEL,ADDITIONAL_HABITAT_POLICY,HABITAT_CONTEXTS,HABITAT_CONTEXT_METHOD,HABITAT_CONTEXT_PUBLICATION_POLICY,WATER_PROXY_METHOD,ELEVATION_OUTPUTS,ELEVATION_METHOD,publicationProfile,publicationRule,publicStratum} from '../site/publication-policy.js';
 import {queryCompiler,queryMask} from '../site/query-model.js';
 import {acceptedKeys,evaluateStrata,geoFeature} from '../site/spatial-model.js';
 
@@ -52,4 +52,23 @@ test('public habitat context requires the nationwide schema, approved elevation 
   assert.throws(()=>publicationProfile({...summary,elevationApproval:undefined}));
   assert.throws(()=>publicationProfile({...summary,jmpMetadata:{...summary.jmpMetadata,file:'../metadata.xml'}}));
   assert.throws(()=>publicationProfile({...summary,habitatContextTrialPrefectures:[13]}));
+});
+
+test('the independent habitat profile never emits elevation or withheld distance and context bits',()=>{
+  const profile=publicationProfile({
+    schema:5,model:ADDITIONAL_HABITAT_MODEL,publicationPolicy:ADDITIONAL_HABITAT_POLICY,
+    localOnly:false,dem:false,buildingContext:'JRC GHS-BUILT-S',
+  });
+  const indoor={...building,id:'H112',elevation:[0,1,2,3],elevationRequired:false};
+  const raw=ELEVATION_STRATA*(mixed|HABITAT_CONTEXTS.island|HABITAT_CONTEXTS['marsh-near'])+31*ELEVATION_STRIDE+128+196608+3072;
+  const projected=ELEVATION_STRATA*mixed+128;
+  assert.equal(publicStratum(raw,profile),projected);
+  assert.equal(publicStratum(projected,profile),projected);
+  assert.equal(publicationRule(indoor,profile).supported,true);
+  assert.equal(publicationRule(building,profile).supported,false);
+  assert.equal(publicationRule({...indoor,coast:true},profile).supported,false);
+  assert.equal(publicationRule({...indoor,id:'H125'},profile).supported,false);
+  const settings={model:'distance',distance:250};
+  assert.equal(acceptedKeys(species,[indoor],settings).matches(projected),1);
+  assert.equal(acceptedKeys(species,[indoor],settings).matches(128),0);
 });

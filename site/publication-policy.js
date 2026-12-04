@@ -11,6 +11,10 @@ export const HABITAT_CONTEXT_METHOD='habitat-context-v1';
 export const HABITAT_CONTEXT_MODEL='spatial-exploration-1.4.0-habitat-context-v1';
 export const HABITAT_CONTEXTS={'alpine':1,'subalpine':2,'satoyama':4,'island':8,'marsh-near':32,'building':64,'building-near':128,'urban-building-near':256,'urban-disturbed':512};
 export const HABITAT_CONTEXT_COUNT=1024;
+export const ADDITIONAL_HABITAT_POLICY='public-independent-habitat-context-v1';
+export const ADDITIONAL_HABITAT_MODEL='spatial-exploration-1.4.0-independent-context-v1';
+export const ADDITIONAL_HABITAT_IDS=new Set('H004 H048 H050 H058 H091 H092 H093 H094 H095 H110 H112 H156 H162 H163 H164 H165 H168 H170 H172 H173 H178'.split(' '));
+const ADDITIONAL_HABITAT_MASK=1|2|4|64|128|256|512;
 export const WATER_PROXY_METHOD='n03-2025-and-jaxa-2024-water-v1';
 export const ELEVATION_METHOD={id:'adjustable-altitude-proxy-2026-10-13',stepM:100,upperOpenM:3000,missingBucket:31,defaultThresholds:{lowlandMax:200,mountainMin:800},bands:[...Array.from({length:30},(_,i)=>i===0?'100m未満':`${i*100}m以上${(i+1)*100}m未満`),'3000m以上','標高欠損'],limitation:'平地・低山地・山地の記述を、利用者が選んだ標高帯で近似します。地形の分類や地域ごとの植生帯を判定した結果ではありません。'};
 export const ELEVATION_OUTPUTS=['web_map','spatial_json','csv','geojson','presentation_figures'];
@@ -23,6 +27,7 @@ export function elevationApproval(approval){
 }
 export function publicationProfile(data,{allowLocalPreview=false}={}){
   if(data.dem===false&&data.localOnly===false&&data.publicationPolicy===PUBLICATION_POLICY)return {elevation:false,preview:false,policy:PUBLICATION_POLICY};
+  if(data.dem===false&&data.localOnly===false&&data.publicationPolicy===ADDITIONAL_HABITAT_POLICY&&data.schema===5&&data.model===ADDITIONAL_HABITAT_MODEL&&data.buildingContext&&!data.waterProxyMethod&&!data.elevationApproval)return {elevation:false,preview:false,policy:ADDITIONAL_HABITAT_POLICY,habitatContext:true,independentContext:true};
   const publicContext=data.dem===true&&data.localOnly===false&&data.publicationPolicy===HABITAT_CONTEXT_PUBLICATION_POLICY&&data.habitatContextMethod===HABITAT_CONTEXT_METHOD&&data.waterProxyMethod===WATER_PROXY_METHOD;
   const localWater=allowLocalPreview&&data.dem===true&&data.localOnly===true&&data.publicationPolicy===WATER_PREVIEW_POLICY&&data.waterProxyMethod===WATER_PROXY_METHOD;
   const waterProxy=localWater||publicContext;
@@ -38,11 +43,12 @@ export function publicationProfile(data,{allowLocalPreview=false}={}){
 export function validJmpMetadata(info){
   return Boolean(info?.file==='metadata.xml'&&/^[a-f0-9]{64}$/.test(info.sha256)&&Number.isSafeInteger(info.bytes)&&info.bytes>0&&info.bytes<=65536);
 }
-export function heldLayers(profile){if(profile?.waterProxy)return '国土数値情報の海岸線・河川の距離データは配布対象外';return profile?.elevation?'海岸線距離・河川距離のデータは配布対象外':HELD_LAYERS;}
+export function heldLayers(profile){if(profile?.independentContext)return '追加環境の計算には標高・海岸線距離・河川距離を使用していません';if(profile?.waterProxy)return '国土数値情報の海岸線・河川の距離データは配布対象外';return profile?.elevation?'海岸線距離・河川距離のデータは配布対象外':HELD_LAYERS;}
 export function requiresElevation(rule){
   return Array.isArray(rule.elevation)&&![0,1,2,3].every(band=>rule.elevation.includes(band));
 }
 export function publicationRule(rule,profile={elevation:false}){
+  if(profile.independentContext&&(!ADDITIONAL_HABITAT_IDS.has(rule.id)||!rule.contextFlag||(rule.contextFlag&ADDITIONAL_HABITAT_MASK)!==rule.contextFlag||rule.coast||rule.river||rule.waterProxy||rule.elevationRequired||requiresElevation(rule)))return {...rule,supported:false};
   const elevation=requiresElevation(rule)&&!profile.elevation;
   const proxy=profile.waterProxy&&rule.supported&&rule.waterProxy;
   const distances=[...(rule.coast&&proxy!=='n03-coast'?['海岸線への距離']:[]),...(rule.river&&proxy!=='jaxawater-river'?['河川への距離']:[])];
@@ -58,7 +64,12 @@ export function publicationRule(rule,profile={elevation:false}){
 // Marginalize withheld dimensions. Their original values cannot be recovered
 // from the public counts; the remaining dimensions retain their exact counts.
 export function publicStratum(key,profile={elevation:false}){
-  const native=key%ELEVATION_STRATA,context=profile.habitatContext?key-native:0;
+  const native=key%ELEVATION_STRATA;
+  if(profile.independentContext){
+    const context=Math.floor(key/ELEVATION_STRATA)&ADDITIONAL_HABITAT_MASK;
+    return context*ELEVATION_STRATA+(native&(960|12));
+  }
+  const context=profile.habitatContext?key-native:0;
   return context+(native & ~((profile.waterProxy?0:3072|196608)|(profile.elevation?0:48)));
 }
 export function projectEntries(entries,profile){

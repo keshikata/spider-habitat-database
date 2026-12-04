@@ -2,7 +2,27 @@
 
 [本番サイト](https://spider-habitat-atlas.pages.dev/)はCloudflare Pagesで配信しています。初回公開は2026年10月8日、標高機能の公開は2026年12月2日です。[標高機能の承認範囲](elevation-release-readiness.md)
 
-## 追加条件を含む版
+## 次回公開候補（129環境）
+
+公開中の標高版108環境と、標高・海岸線距離・河川距離を除いた追加21環境を切り替えられます。背景地図の初期値は「背景なし」です。作業端末の `local/release-versions/README.md` で配信用フォルダーと識別値を確認します。
+
+ソースと手順を公開しています。計算済みの全国データ、承認済みの配信ファイル、発表資料の図版は作業端末で管理します。全国試算版から21環境を取り出し、標高版の配信フォルダーと組み合わせます。リポジトリのルートで各パスを指定します。
+
+~~~sh
+node --max-old-space-size=10000 scripts/prepare-additional-habitats.mjs NATIONAL_TRIAL ADDITIONAL_DATA
+node scripts/pack-spatial-delivery.mjs ADDITIONAL_DATA
+node scripts/check-query-delivery.mjs ADDITIONAL_DATA
+node scripts/build-additional-habitat-candidate.mjs APPROVED_UI_SITE ADDITIONAL_DATA NEW_SITE YYYY-MM-DD
+node scripts/check-public-site.mjs NEW_SITE
+~~~
+
+1. 更新履歴に表示する日付を、組み立てコマンドの最後に指定します。配信ファイルの識別値を版一覧と照合します。
+2. 両方の環境の検索、地図、比較、CSV・GeoJSONと発表資料を確認します。標高版の地図と保存結果には承認番号 R 8JHs 623 があり、追加環境の保存結果に標高の集計値が入らないことを確認します。
+3. 本番反映後は、配信IDと公開日時を版一覧に記録します。公開済み標高版の成果品URLの報告は、[承認条件](elevation-release-readiness.md)に従います。
+
+## 保存版（追加環境）を将来公開する場合
+
+141環境の保存版は、行政区域から求めた海岸距離などに関する手続の要否を確認したうえで、次の手順で公開を検討します。
 
 1. 全国の試算データと追加条件の照合記録をそろえます。作成方法と出典は[環境条件の見直し](habitat-context-review.md)を参照してください。
 2. 適用する承認書と、成果品の履歴を記したJMP 2.0 XMLを確認します。公式提出資料や承認書の原本はGitの管理外に保管します。

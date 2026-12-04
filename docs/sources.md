@@ -12,7 +12,7 @@
 | Japan Spider Catalog | [Japan Spider Catalog ver. 2.0.7](https://japan-spider-catalog.pages.dev/)（2026年10月8日取得）の分類・分布記録を選別・集計。データの利用条件に従い、引用と加工の明示を付けます。 |
 | World Spider Catalog | [Data Resources](https://wsc.nmbe.ch/dataresources)のCC BY-NC-SA 4.0に従います。World Spider Catalog (2026), Natural History Museum Bernを出典とし、加工した学名対応に適用します。 |
 | 生息環境の情報 | 小野展嗣・緒方清人（2018）『日本産クモ類生態図鑑 自然史と多様性』東海大学出版部。環境の記述を整理して計算条件に対応させました。 |
-| 背景地図・地図ライブラリ | [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)は利用者が選んだときに取得し、保存して再配布しません。Leaflet 1.9.4はBSD 2-Clauseです。 |
+| 背景地図・地図ライブラリ | [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)は、公開中の版では「淡色地図」を選ぶと取得します。公開候補版では「淡色地図」が初期表示です。どちらも「背景なし」に切り替えると新たなタイル画像の取得を止めます。タイル画像は保存して再配布しません。Leaflet 1.9.4はBSD 2-Clauseです。 |
 
 行政区域・植生・建物データの[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)では、出典・加工の明示とライセンスへのリンクを付けます。別の素材の利用条件は引き続き適用されます。
 

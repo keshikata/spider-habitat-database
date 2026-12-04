@@ -1,8 +1,8 @@
 # 公開用フォルダーの作成と確認
 
-[本番サイト](https://spider-habitat-atlas.pages.dev/)はCloudflare Pagesで配信しています。初回公開は2026年10月8日、標高機能の公開は2026年12月2日です。[標高機能の承認範囲](elevation-release-readiness.md)
+[本番サイト](https://spider-habitat-atlas.pages.dev/)はCloudflare Pagesで配信しています。初回公開は2026年10月8日、標高機能の公開は2026年12月2日、追加21環境の公開は2026年12月4日です。[標高機能の承認範囲](elevation-release-readiness.md)
 
-## 次回公開候補（129環境）
+## 公開版の再作成（129環境）
 
 公開中の標高版108環境と、標高・海岸線距離・河川距離を除いた追加21環境を切り替えられます。背景地図の初期値は「背景なし」です。作業端末の `local/release-versions/README.md` で配信用フォルダーと識別値を確認します。
 
@@ -34,4 +34,4 @@ node scripts/check-public-site.mjs NEW_SITE
 
 ## 本番への反映後
 
-[Cloudflare Pagesの無料枠](https://developers.cloudflare.com/pages/platform/limits/)は20,000ファイル、1ファイル25MiBです。配信済みの版に問題が出た場合は、確認済みの直前の版へ戻します。公開後に画面と配信ファイルを再確認し、[国土地理院に公開URLを報告](https://www.gsi.go.jp/LAW/2930-seika.html)します。GitHubでの説明文の更新とサイトの配信は独立しています。
+[Cloudflare Pagesの無料枠](https://developers.cloudflare.com/pages/platform/limits/)は20,000ファイル、1ファイル25MiBです。配信済みの版に問題が出た場合は、確認済みの直前の版へ戻します。公開後に画面と配信ファイルを再確認します。承認対象の成果品を公開した際は、[国土地理院に公開URLを報告](https://www.gsi.go.jp/LAW/2930-seika.html)します。GitHubでの説明文の更新とサイトの配信は独立しています。

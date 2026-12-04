@@ -5,7 +5,7 @@
 | 素材 | 利用方法 |
 | --- | --- |
 | JAXA HRLULC 2024JPN_v25.04 | [土地利用土地被覆図](https://www.eorc.jaxa.jp/ALOS/jp/dataset/lulc_j.htm)を加工。追加版では細長い内陸水域から川沿いを近似します。[JAXAの利用条件](https://earth.jaxa.jp/ja/data/policy/)に従い、JAXA、データ名、加工を表示します。補助データの農林水産省の筆ポリゴン（2022年度公開、加工）と © OpenStreetMap contributors の道路網も表示します。 |
-| 国土交通省・行政区域2025（N03） | [行政区域データ](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html)を加工し、県・本土・離島の区分と追加版の海岸の近似に使用します。配布元のCC BY 4.0表記と加工の明示を付けます。 |
+| 国土交通省・行政区域2025（N03） | [行政区域データ](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html)を加工し、県・本土・離島の区分と追加版の海岸の近似に使用します。配布元のCC BY 4.0表記と加工の明示を付けます。配布元には国土地理院長の複製承認（R 6JHf 503）の表示もあります。海側の外縁から求めた距離を地図・集計に使って公開する場合は、[国土地理院の二次利用の案内（Q1-24）](https://www.gsi.go.jp/LAW/2930-qa.html)に照らして申請の要否を確認します。 |
 | 環境省・現存植生図2024 | [環境省生物多様性センターの植生図](https://www.biodic.go.jp/kiso/vg/vg_kiso.html)を加工。元の8地域ブロックでCC BY 4.0の利用条件を確認しました。凡例に基づく近似で、調査時点や調査縮尺に左右されます。 |
 | 欧州委員会JRC・GHS-BUILT-S R2023A | 追加版の建物条件に2018年の10m版を使用します。日本の範囲をサイトの格子に合わせ、建物面積の推定値から条件を作りました。使用と加工の表示を付けます。[データの引用](https://doi.org/10.2905/0BD1DFAB-E311-4046-8911-C54A8750DF79) · [CC BY 4.0の配布条件](https://registry.opendata.aws/ghs-built-s/) |
 | 国土地理院・基盤地図情報の数値標高モデル10m | 測量法第30条に基づく使用承認 R 8JHs 623。申請書に記載したデータから100m帯の集計を作ります。原データや10m画素ごとの連続標高値は配信しません。[承認範囲と条件](elevation-release-readiness.md) |

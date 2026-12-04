@@ -152,7 +152,7 @@ function setupPageControls(){
     const icon=event.target.closest('.reset-button:not(:disabled)')?.querySelector('svg');
     if(!icon||reducedMotion.matches||!icon.animate)return;
     spins.get(icon)?.cancel();
-    spins.set(icon,icon.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],
+    spins.set(icon,icon.animate([{transform:'rotate(0deg)'},{transform:'rotate(-360deg)'}],
       {duration:320,easing:'ease-out'}));
   },{capture:true});
 
@@ -281,6 +281,25 @@ const microhabitatDetails=new Map([
   ['H016','地表の暗所の位置'],['H037','岩の隙間の位置'],['H076','落葉が積もる範囲'],
   ['H102','植えこみの位置と範囲'],['H108','建物の暗所の位置'],['H144','石垣と石の隙間の位置'],
 ]);
+const habitatReviewNotes=new Map([
+  ['H008','建物の分布と周囲の田畑・樹林から集落の候補を絞れます。人里の範囲を決めるには、集落と市街地を区別する条件が必要です。'],
+  ['H022','川と推定した水域の近くを、山地の標高基準で絞る方法があります。水面が写りにくい細い川は抜ける場合があります。'],
+  ['H031','山地にも、川と推定できる水域はあります。細い流路が抜けやすく、現在の水域データでは渓流を区別できません。'],
+  ['H040','「河川の周辺」と同じく、川と推定した水域に近い陸地で近似できます。岸そのものの範囲を求めるには、より詳しい水際の情報が必要です。'],
+  ['H085','海側の外縁に近く、標高の値がある陸地で近似できます。平地から山地まですべて含むため、欠損を除けば標高基準で範囲は変わりません。'],
+  ['H086','広い水面は抽出できますが、小さな池や水草で覆われた水面が抜けます。湖沼の区分と水生植生の情報が必要です。'],
+  ['H122','川と推定した水域の近くにある草地・裸地は候補になります。河原を周囲の草地や造成地と区別するには、川の流路や礫の分布が必要です。'],
+  ['H123','河口の候補を出すには、川の流れが海につながる地点を確かめる必要があります。現在の川の推定では、海岸から500m以内の水域を抽出元から外しています。'],
+  ['H128','行政区域の海側の外縁との距離から、海に面した陸地を近似できます。潮位によって変わる水際の位置は分かりません。'],
+  ['H133','行政区域の海側の外縁から指定距離以内の陸地を候補にできます。'],
+  ['H136','海に近い陸地は抽出できます。浜の範囲を護岸や崖と区別するには、海岸地形の情報が必要です。'],
+  ['H137','行政区域の海側の外縁との距離から、海に近い陸地を近似できます。陸上側の候補を示す方法です。'],
+  ['H145','海に近い裸地には岩場や造成地も含まれます。砂浜を絞るには、砂・礫・岩を区別できる資料が必要です。'],
+]);
+function habitatReviewNote(rule){
+  if(rule.id==='H124'&&rule.waterProxy==='jaxawater-river')return '海岸から500m以内の水域を川の抽出元から外しています。河口を特定するための条件は含みません。';
+  return rule.supported?'':habitatReviewNotes.get(rule.id);
+}
 function isMicrohabitat(r){return !r.supported&&microhabitatDetails.has(r.id);}
 function habitatAuditStatus(r){
   if(r.publicationHold?.length)return '種の検索のみ（配布条件を確認中）';
@@ -303,7 +322,11 @@ function renderHabitats(){
   const scroll=options.scrollTop;
   const checked=pendingHabitatFilter?pendingHabitatFilter.ids:habitatFilter;
   options.innerHTML=rules.map(r=>`<div class="habitat-option"><label for="habitat-${esc(r.id)}"><input id="habitat-${esc(r.id)}" type="checkbox" value="${esc(r.id)}" ${checked?.includes(r.id)?'checked':''} aria-labelledby="habitat-name-${esc(r.id)}"><span><strong id="habitat-name-${esc(r.id)}">${esc(r.label)}</strong><small>${esc(shortRuleDescription(r))}</small></span></label><button type="button" class="help-button" popovertarget="habitat-help-${esc(r.id)}" aria-label="${esc(r.label)}の補足"><svg aria-hidden="true"><use href="#help-icon"/></svg></button></div>`).join('')||'<p class="note">該当する環境がありません。</p>';
-  $('habitat-help-panels').innerHTML=rules.map(r=>`<div id="habitat-help-${esc(r.id)}" class="help-panel" popover aria-labelledby="habitat-help-title-${esc(r.id)}"><div class="help-heading"><h3 id="habitat-help-title-${esc(r.id)}">${esc(r.label)}</h3><button type="button" class="help-close" popovertarget="habitat-help-${esc(r.id)}" popovertargetaction="hide" aria-label="補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>${esc(ruleDescription(r))}</p>${r.limitations.length?'<p>条件の限界：'+esc(r.limitations.join('。'))+'</p>':''}</div>`).join('');
+  $('habitat-help-panels').innerHTML=rules.map(r=>{
+    const note=habitatReviewNote(r);
+    const details=(!r.supported&&note)?[]:r.limitations;
+    return `<div id="habitat-help-${esc(r.id)}" class="help-panel" popover aria-labelledby="habitat-help-title-${esc(r.id)}"><div class="help-heading"><h3 id="habitat-help-title-${esc(r.id)}">${esc(r.label)}</h3><button type="button" class="help-close" popovertarget="habitat-help-${esc(r.id)}" popovertargetaction="hide" aria-label="補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>${esc(note&&!r.supported?habitatAuditStatus(r):ruleDescription(r))}</p>${details.length?'<p>条件の限界：'+esc(details.join('。'))+'</p>':''}${note?'<p>'+esc(note)+'</p>':''}</div>`;
+  }).join('');
   options.scrollTop=scroll;
   if(focusId)$(focusId)?.focus({preventScroll:true});
   const labels=allHabitats.filter(r=>habitatFilter?.includes(r.id)).map(r=>r.label);
@@ -317,11 +340,15 @@ function renderRuleAudit(){
   $('rule-audit').hidden=false;
   $('toc-rule-audit').hidden=false;
   const q=$('rule-audit-search').value.trim().normalize('NFKC').toLowerCase();
-  const matched=allHabitats.filter(r=>[r.id,r.label,habitatAuditStatus(r),...(isMicrohabitat(r)?['マイクロハビタット','種の検索のみ']:[]),...r.pending,...r.limitations].join(' ').normalize('NFKC').toLowerCase().includes(q));
+  const matched=allHabitats.filter(r=>[r.id,r.label,habitatAuditStatus(r),...(isMicrohabitat(r)?['マイクロハビタット','種の検索のみ']:[]),...r.pending,...r.limitations,habitatReviewNote(r)].join(' ').normalize('NFKC').toLowerCase().includes(q));
   const supported=allHabitats.filter(r=>r.supported),proxy=supported.filter(r=>r.proxy),held=allHabitats.filter(r=>r.publicationHold?.length).length;
   const microhabitats=allHabitats.filter(isMicrohabitat).length;
   $('rule-audit-count').textContent=`全${allHabitats.length}環境。計算できる環境は${supported.length}件（うち近似${proxy.length}件）。配布条件を確認中${held}件、評価できない微小生息環境${microhabitats}件、その他の未評価${allHabitats.length-supported.length-held-microhabitats}件。${matched.length}件を表示しています。`;
-  $('rule-audit-rows').innerHTML=matched.map(r=>`<tr role="row"><th scope="row" role="rowheader">${esc(r.label)}<small>${esc(r.id)}</small></th><td class="audit-status" role="cell">${esc(habitatAuditStatus(r))}</td><td class="audit-condition" role="cell"${r.supported?'':' data-empty'}>${r.supported?esc(ruleDescription(r)):'—'}</td><td class="audit-reason" role="cell">${esc(isMicrohabitat(r)?microhabitatDetails.get(r.id):(r.supported?r.limitations:r.pending).join('。')||'—')}</td></tr>`).join('')||'<tr role="row"><td role="cell" colspan="4">該当する環境がありません。</td></tr>';
+  $('rule-audit-rows').innerHTML=matched.map(r=>{
+    const note=habitatReviewNote(r);
+    const reason=isMicrohabitat(r)?microhabitatDetails.get(r.id):r.supported?[...r.limitations.map(line=>line.replace(/。$/,'')),note].filter(Boolean).join('。'):note||r.pending.join('。');
+    return `<tr role="row"><th scope="row" role="rowheader">${esc(r.label)}<small>${esc(r.id)}</small></th><td class="audit-status" role="cell">${esc(habitatAuditStatus(r))}</td><td class="audit-condition" role="cell"${r.supported?'':' data-empty'}>${r.supported?esc(ruleDescription(r)):'—'}</td><td class="audit-reason" role="cell">${esc(reason||'—')}</td></tr>`;
+  }).join('')||'<tr role="row"><td role="cell" colspan="4">該当する環境がありません。</td></tr>';
 }
 function applyHabitatFilter(ids){
   const term=$('search').value.normalize('NFKC').trim().toLocaleLowerCase();

@@ -365,5 +365,8 @@ select,.map-toolbar select{
 #back-to-top{
   position:fixed;z-index:1100;inset-inline-end:max(16px,env(safe-area-inset-right));
   inset-block-end:max(16px,env(safe-area-inset-bottom));background:#fff;border:1px solid #9eb1c0;
+  box-shadow:0 0 8px #132e4529;
 }
+#back-to-top::before{width:100%;height:100%}
+#back-to-top:active:not(:disabled)::before{box-shadow:inset 0 0 6px #132e4526}
 body.map-is-expanded #back-to-top{display:none}

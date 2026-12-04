@@ -296,7 +296,6 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 .condition-primary select{width:100%}
 .advanced-conditions{border-top:1px solid var(--line);padding:0}
 .advanced-conditions>summary{display:grid;grid-template-columns:auto max-content minmax(0,1fr);align-items:center;gap:4px 12px;padding:12px var(--condition-gutter);cursor:pointer;min-height:var(--control-height)}
-.condition-panel .advanced-conditions>summary{padding-inline-end:calc(var(--condition-gutter) + var(--control-height) + 4px)}
 #advanced-condition-summary{font-size:.75rem;color:var(--muted)}
 @media(max-width:600px){
   .advanced-conditions>summary{grid-template-columns:auto minmax(0,1fr)}

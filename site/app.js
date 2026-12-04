@@ -22,7 +22,7 @@ function locationView(){
 let selectExportArea=false,mapViewport=false;
 const searchIndex=new Map();
 const state={region:'all',pref:'',scope:'recorded',unit:'km2',model:'cover',distance:250,habitats:{},excludedClasses:[]};
-let habitatFilter=null,allHabitats=[],compareGenus='';
+let habitatFilter=null,allHabitats=[],compareGenus='',habitatPickerKey;
 let comparisonLimit=1,slidesStarted=false;
 let selectionRequest=0,viewRequest=0,conditionRequest=0,compactLayout,pendingHabitatFilter=null;
 const loadingTasks=new Set();
@@ -331,31 +331,41 @@ function habitatAuditStatus(r){
   if(!r.supported)return '種の検索のみ';
   return r.proxy?'近似条件で計算':'地図・面積を計算';
 }
-function shortRuleDescription(r){
+function shortRuleDescription(r,description){
   if(!r.supported)return habitatAuditStatus(r);
-  const parts=ruleDescription(r).split(' かつ '),classes=state.model==='cover'?(r.baseClasses??r.classes):r.classes;
+  const parts=description.split(' かつ '),classes=state.model==='cover'?(r.baseClasses??r.classes):r.classes;
   parts[0]=classes.length>2?`土地被覆${classes.length}区分`:parts[0];
   return (r.proxy?'近似条件：':'')+parts.join('・');
 }
-function renderHabitats(){
-  if(!spatial)return;
+function renderHabitatPicker(){
+  if(!spatial||!$('habitat-picker').open)return;
   const term=$('habitat-search').value.trim().normalize('NFKC').toLocaleLowerCase();
-  const rules=allHabitats.filter(r=>[r.label,ruleDescription(r),isMicrohabitat(r)?'マイクロハビタット':''].join(' ').normalize('NFKC').toLocaleLowerCase().includes(term));
+  const key=JSON.stringify([term,state.model,state.distance,state.elevationStepM,state.lowlandMax,state.mountainMin]);
   const options=$('habitat-options');
+  const checked=new Set(pendingHabitatFilter?pendingHabitatFilter.ids:habitatFilter);
+  if(key===habitatPickerKey){
+    for(const input of options.querySelectorAll('input[type="checkbox"]'))input.checked=checked.has(input.value);
+    return;
+  }
+
+  const rules=allHabitats.map(r=>({r,description:ruleDescription(r)})).filter(({r,description})=>
+    [r.label,description,isMicrohabitat(r)?'マイクロハビタット':''].join(' ').normalize('NFKC').toLocaleLowerCase().includes(term));
   const focusId=options.contains(document.activeElement)?document.activeElement.id:'';
   const scroll=options.scrollTop;
-  const checked=pendingHabitatFilter?pendingHabitatFilter.ids:habitatFilter;
-  options.innerHTML=rules.map(r=>`<div class="habitat-option"><label for="habitat-${esc(r.id)}"><input id="habitat-${esc(r.id)}" type="checkbox" value="${esc(r.id)}" ${checked?.includes(r.id)?'checked':''} aria-labelledby="habitat-name-${esc(r.id)}"><span><strong id="habitat-name-${esc(r.id)}">${esc(r.label)}</strong><small>${esc(shortRuleDescription(r))}</small></span></label><button type="button" class="help-button" popovertarget="habitat-help-${esc(r.id)}" aria-label="${esc(r.label)}の補足"><svg aria-hidden="true"><use href="#help-icon"/></svg></button></div>`).join('')||'<p class="note">該当する環境がありません。</p>';
-  $('habitat-help-panels').innerHTML=rules.map(r=>{
+  options.innerHTML=rules.map(({r,description})=>`<div class="habitat-option"><label for="habitat-${esc(r.id)}"><input id="habitat-${esc(r.id)}" type="checkbox" value="${esc(r.id)}" ${checked.has(r.id)?'checked':''} aria-labelledby="habitat-name-${esc(r.id)}"><span><strong id="habitat-name-${esc(r.id)}">${esc(r.label)}</strong><small>${esc(shortRuleDescription(r,description))}</small></span></label><button type="button" class="help-button" popovertarget="habitat-help-${esc(r.id)}" aria-label="${esc(r.label)}の補足"><svg aria-hidden="true"><use href="#help-icon"/></svg></button></div>`).join('')||'<p class="note">該当する環境がありません。</p>';
+  $('habitat-help-panels').innerHTML=rules.map(({r,description})=>{
     const note=habitatReviewNote(r);
     const details=(!r.supported&&note)?[]:r.limitations;
-    return `<div id="habitat-help-${esc(r.id)}" class="help-panel" popover aria-labelledby="habitat-help-title-${esc(r.id)}"><div class="help-heading"><h3 id="habitat-help-title-${esc(r.id)}">${esc(r.label)}</h3><button type="button" class="help-close" popovertarget="habitat-help-${esc(r.id)}" popovertargetaction="hide" aria-label="補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>${esc(note&&!r.supported?habitatAuditStatus(r):ruleDescription(r))}</p>${details.length?'<p>条件の限界：'+esc(details.join('。'))+'</p>':''}${note?'<p>'+esc(note)+'</p>':''}</div>`;
+    return `<div id="habitat-help-${esc(r.id)}" class="help-panel" popover aria-labelledby="habitat-help-title-${esc(r.id)}"><div class="help-heading"><h3 id="habitat-help-title-${esc(r.id)}">${esc(r.label)}</h3><button type="button" class="help-close" popovertarget="habitat-help-${esc(r.id)}" popovertargetaction="hide" aria-label="補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>${esc(note&&!r.supported?habitatAuditStatus(r):description)}</p>${details.length?'<p>条件の限界：'+esc(details.join('。'))+'</p>':''}${note?'<p>'+esc(note)+'</p>':''}</div>`;
   }).join('');
   options.scrollTop=scroll;
   if(focusId)$(focusId)?.focus({preventScroll:true});
+  habitatPickerKey=key;
+}
+function renderHabitatSelection(){
+  if(!spatial)return;
   const labels=selectedHabitatNames();
   $('habitat-choice-text').textContent=habitatFilter===null?'すべての生息環境':labels.length>1?`${labels.length}件の生息環境を選択中`:labels[0]||'環境未選択';
-  $('habitat-selection-note').textContent='評価できない微小生息環境など、面積を計算できない環境も種の絞り込みに使えます。';
   $('habitat-current').textContent=selected.name+'の環境を選択';
   $('selected-habitats').textContent=(selectedRules(selected,spatial.data.rules[selected.id]||[],state).map(r=>r.label+(r.publicationHold?.length?'（計算保留）':r.supported===false?'（未評価）':'')).join(' ／ ')||'未選択');
 }
@@ -383,7 +393,7 @@ function applyHabitatFilter(ids){
     shown=50;$('species-list').scrollTop=0;
     renderSearch();renderSelected();renderCompare();renderGenus();renderPicker();renderExportScope();renderMap(true);saveURL();
   },{current:()=>request===selectionRequest,retry:()=>applyHabitatFilter(ids)}).finally(()=>{
-    if(pendingHabitatFilter===operation){pendingHabitatFilter=null;if(habitatFilter!==ids)renderHabitats();}
+    if(pendingHabitatFilter===operation){pendingHabitatFilter=null;if(habitatFilter!==ids)renderHabitatPicker();}
   });
 }
 function renderRecordAreas(prefs,s){
@@ -439,7 +449,10 @@ function renderSelected(){
   $('area-kind').hidden=!hasBuilding;
   $('area-kind').textContent=hasBuilding?(areaRules.every(r=>r.context==='building')?'建物があると推定した画素の面積':'建物の候補を含む画素の面積'):'';
   $('recorded-count').innerHTML=`${allprefs.filter(id=>s.records[id]).length}<span>県</span>`;
-  renderRecordAreas(allprefs,s);renderHabitats();renderRuleAudit();
+  renderRecordAreas(allprefs,s);
+  renderHabitatSelection();
+  renderHabitatPicker();
+  renderRuleAudit();
   const environmentCount=s.selectedEnvironmentCount??s.environmentCount;
   $('rule-count').innerHTML=environmentCount
     ? `${s.mappedEnvironmentCount}<span>/ ${environmentCount} 環境</span>`
@@ -574,12 +587,52 @@ function renderCompare(){
 function downloadFile(name,rows){const url=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8;'}));const link=document.createElement('a');link.href=url;link.download=name+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('CSVの保存を開始しました');}
 const csvHeader=['選択した生息環境','環境ID','和名','学名','JSC学名','環境','候補面積','面積単位','対象地域','分布条件','対象県数','評価状態','未評価条件','分類取得日','JSC版','土地被覆版','モデル','面積の定義','出典・利用条件','地域区分の注記','計算条件の限界','使用した土地被覆','除外した土地被覆','平地側の上限_m','山地側の下限_m'];
 function exportRow(s,a,environment,area,region){return [spatial?selectedRules(s,spatial.data.rules[s.id]||[],state).map(r=>r.label||r.id).join(' / '):'すべて',spatial?selectedRules(s,spatial.data.rules[s.id]||[],state).map(r=>r.id).join(' / '):'',s.name,s.scientific,s.catalogScientific,environment,area==null?resultValue(a):(area*(state.unit==='ha'?100:1)).toFixed(3),unit(),region,state.scope==='recorded'?(spatial?.data.geography?'記録のある本土・島に限定':'記録県に限定'):'環境のみ',a.prefs.length,a.status,s.pending.join(' / '),catalog.date,catalog.jsc.version,catalog.landcover,spatial?spatial.data.model:MODEL,'収録範囲の該当画素。'+conditionLabel()+'。土地被覆の欠損等を除く。',(spatial?.data.source||PUBLIC_SOURCES)+' / '+(spatial?.data.license||PUBLIC_LICENSES)+' / '+heldLayers(spatial?.profile),a.geography?geographicNote(spatial?.data.geography,a.geography):'県全域',spatial?selectedRules(s,spatial.data.rules[s.id]||[],state).map(r=>r.label+'：'+(r.supported===false?'未評価・'+r.pending.join('、'):r.limitations.join('、'))).join(' / '):'',s.classes.map(c=>catalog.classes[c]).join(' / '),state.excludedClasses.map(c=>catalog.classes[c]).join(' / '),state.elevationStepM===100?state.lowlandMax:'',state.elevationStepM===100?state.mountainMin:''];}
-function downloadCompare(){const rows=[csvHeader];for(const id of comparison){const s=effective(byId(id)),a=summarize(catalog,s,state);rows.push(exportRow(s,a,'合計',a.area,scopeLabel()));}downloadFile('spider-habitat-comparison-'+catalog.date,rows);}
-function downloadEnvironment(ids){const rows=[csvHeader];for(const id of ids){const s=effective(byId(id)),a=summarize(catalog,s,state);rows.push(exportRow(s,a,'合計',a.area,scopeLabel()));for(const c of s.classes)rows.push(exportRow(s,a,catalog.classes[c],a.area==null?null:a.areas[c],scopeLabel()));}downloadFile('spider-habitat-environments-'+catalog.date,rows);}
+function appendSpeciesRows(rows,species,summary,region,{includeLandcover=true}={}){
+  rows.push(exportRow(species,summary,'合計',summary.area,region));
+  if(!includeLandcover)return;
+  for(const cover of species.classes){
+    const area=summary.area==null?null:summary.areas[cover];
+    rows.push(exportRow(species,summary,catalog.classes[cover],area,region));
+  }
+}
+function downloadSpeciesCsv(ids,fileName,options){
+  const rows=[csvHeader],region=scopeLabel();
+  for(const id of ids){
+    const species=effective(byId(id));
+    appendSpeciesRows(rows,species,summarize(catalog,species,state),region,options);
+  }
+  downloadFile(fileName+'-'+catalog.date,rows);
+}
+function downloadCompare(){
+  downloadSpeciesCsv(comparison,'spider-habitat-comparison',{includeLandcover:false});
+}
+function downloadEnvironment(ids){
+  downloadSpeciesCsv(ids,'spider-habitat-environments');
+}
 async function downloadPrefectures(){
-  const button=$('export-prefectures'),label=button.textContent,signature=JSON.stringify([selected.id,state]);button.disabled=true;button.textContent='準備中…';
-  try{await spatial.ensureSpecies([selected.id],{...state,queryFull:true});if(signature!==JSON.stringify([selected.id,state])){toast('条件が変わりました。もう一度保存してください。');return;}const rows=[csvHeader],ids=prefecturesFor(catalog,state.region,state.pref,'environment',selected);for(const p of ids){const a=summarize(catalog,selected,{...state,pref:String(p)});rows.push(exportRow(effective(selected),a,'合計',a.area,catalog.prefectures[p-1]));for(const c of effective(selected).classes)rows.push(exportRow(effective(selected),a,catalog.classes[c],a.area==null?null:a.areas[c],catalog.prefectures[p-1]));}downloadFile('spider-habitat-prefectures-'+catalog.date,rows);}
-  catch(error){toast('データを読み込めませんでした。もう一度保存してください。');console.error(error);}finally{button.disabled=false;button.textContent=label;}
+  const button=$('export-prefectures'),label=button.textContent,signature=JSON.stringify([selected.id,state]);
+  button.disabled=true;
+  button.textContent='準備中…';
+  try{
+    await spatial.ensureSpecies([selected.id],{...state,queryFull:true});
+    if(signature!==JSON.stringify([selected.id,state])){
+      toast('条件が変わりました。もう一度保存してください。');
+      return;
+    }
+    const rows=[csvHeader],ids=prefecturesFor(catalog,state.region,state.pref,'environment',selected);
+    const species=effective(selected);
+    for(const pref of ids){
+      const summary=summarize(catalog,selected,{...state,pref:String(pref)});
+      appendSpeciesRows(rows,species,summary,catalog.prefectures[pref-1]);
+    }
+    downloadFile('spider-habitat-prefectures-'+catalog.date,rows);
+  }catch(error){
+    toast('データを読み込めませんでした。もう一度保存してください。');
+    console.error(error);
+  }finally{
+    button.disabled=false;
+    button.textContent=label;
+  }
 }
 function renderExportScope(){
   const habitats=habitatFilter===null?'すべての生息環境':selectedHabitatNames().join('、')||'未選択';
@@ -731,6 +784,7 @@ async function init(){
     const habitatChoice=$('habitat-choice');
     habitatChoice.onclick=()=>{
       habitatDialog.showModal();
+      renderHabitatPicker();
       habitatChoice.setAttribute('aria-expanded','true');
     };
     $('habitat-close').onclick=()=>habitatDialog.close();
@@ -738,7 +792,7 @@ async function init(){
       habitatChoice.setAttribute('aria-expanded','false');
       habitatChoice.focus();
     });
-    $('habitat-search').oninput=renderHabitats;
+    $('habitat-search').oninput=renderHabitatPicker;
     $('rule-audit-search').oninput=renderRuleAudit;
     $('habitat-options').onchange=event=>{const input=event.target;if(input.type!=='checkbox')return;const next=new Set((pendingHabitatFilter?pendingHabitatFilter.ids:habitatFilter)||[]);input.checked?next.add(input.value):next.delete(input.value);applyHabitatFilter([...next]);};
     $('habitat-all').onclick=()=>applyHabitatFilter(null);

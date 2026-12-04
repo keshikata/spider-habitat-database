@@ -532,6 +532,7 @@ function initAdditionalHabitats(releaseDate){
   $('building-proxy-source').hidden=false;
   if(!active)return;
   state.modelVersion=spatial.data.model;
+  $('water-proxy-method').textContent='海岸線・河川への距離が必要な環境は、標高版で種を検索できます。';
   $('search-title').textContent='追加の生息環境から種を探す';
   $('condition-disclosure-title').textContent='地域・追加環境の条件';
   for(const [key,text] of Object.entries({
@@ -557,6 +558,8 @@ function initElevation(params){
     if(prefectures.length)$('elevation-preview-notice').textContent='海岸・川沿いの部分試算：'+prefectures.map(p=>catalog.prefectures[p-1]).join('、')+'の一部。';
     Object.assign(copy,{comparison:'海岸と川沿いの一部は行政区域と土地被覆から推定',exports:'海岸・川沿いの推定条件を集計結果に記載します。標高は100m刻みで集計しています。',future:'干潟の範囲や港湾の区域、細い渓流などは引き続き評価対象外です。'});
     $('water-proxy-method').textContent='海岸は行政区域データの海側の外縁からの距離を使います。川は土地被覆の水域のうち、幅に対して細長く続く部分を推定します。草地や裸地など、各環境に対応した土地被覆と組み合わせて候補を集計します。';
+    $('water-proxy-source-title').hidden=false;
+    $('water-proxy-source').hidden=false;
     $('water-proxy-source').textContent='海岸は国土数値情報・行政区域2025年版を、川はJAXAの土地被覆2024JPN_v25.04の水域を加工。海岸線2006年（C23）と河川2006～2009年（W05）は使用していません。';
   }
   if(spatial.profile.habitatContext){

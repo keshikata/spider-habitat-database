@@ -18,7 +18,7 @@
 
 ## 海岸線・河川の保留
 
-国土数値情報の[海岸線C23](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-C23.html)と[河川W05](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-W05.html)は、[旧国土情報利用約款](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html)で空間演算結果とデータベースの配布を区別しています。加工した距離を本サイトの形式で配布できることは確認できていません。追加版の近似には、上表の行政区域とJAXAの水域を使用します。
+国土数値情報の[海岸線C23](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-C23.html)と[河川W05](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-W05.html)は、[旧国土情報利用約款](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html)で空間演算結果とデータベースの配布を区別しています。加工した距離を本サイトの形式で配布できることは確認できていません。141環境の保存版で試算した近似には、上表の行政区域とJAXAの水域を使用します。
 
 ## 発表資料
 

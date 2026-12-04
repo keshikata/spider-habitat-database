@@ -29,7 +29,7 @@
   <script type="module" src="./analytics.js"></script>
 </head>
 <body>
-<svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.7-2.5 2-2.5 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="16.7" r=".9" fill="currentColor"/></symbol><symbol id="reset-icon" viewBox="0 0 24 24"><path d="M5 11a7 7 0 1 1 1.8 6.1M5 6v5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="7.8" r=".9" fill="currentColor"/></symbol><symbol id="close-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol><symbol id="up-icon" viewBox="0 0 24 24"><path d="M12 19V5m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="help-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.7-2.5 2-2.5 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="16.7" r=".9" fill="currentColor"/></symbol><symbol id="reset-icon" viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 0-7-7m-2.5-2.5L5 12l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="7.8" r=".9" fill="currentColor"/></symbol><symbol id="close-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol><symbol id="up-icon" viewBox="0 0 24 24"><path d="M12 19V5m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15 15 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol><symbol id="chevron-down" viewBox="0 0 12 12"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <a class="skip internal-link" href="#workspace">本文へ移動</a>
 <header class="header">
   <a class="brand" href="./">日本産クモ類 生息候補地データベース</a>
@@ -48,10 +48,11 @@
 <main id="workspace" tabindex="-1" hidden>
   <section id="search-entry" class="search-entry" aria-labelledby="search-title">
     <h1 id="search-title">種を探す</h1>
-    <label class="sr-only" for="search">和名・学名・科名で検索</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="和名・学名・科名" autocomplete="off"></div>
+    <label class="sr-only" for="search">和名・学名・科名で検索</label><div class="search-box"><svg aria-hidden="true"><use href="#search-icon"/></svg><input id="search" type="search" placeholder="和名・学名・科名" autocomplete="off"></div>
   </section>
+  <div id="condition-panel" class="condition-panel">
   <details id="condition-controls" class="condition-disclosure"><summary><strong>地域・環境の条件</strong><span id="condition-summary"></span></summary><div class="condition-content">
-  <div class="condition-feedback"><p id="condition-status" role="status" tabindex="-1">変更した条件は自動で反映されます。</p><button id="condition-retry" type="button" class="small-button" hidden>もう一度反映</button></div>
+  <div class="condition-feedback"><p id="condition-status" role="status" tabindex="-1"></p><button id="condition-retry" type="button" class="small-button" hidden>もう一度反映</button></div>
   <div class="condition-primary">
   <section class="scope-bar" aria-label="共通の集計条件">
     <div class="control"><label for="region">対象地域</label><select id="region"><option value="all">全国</option><option value="hokkaido">北海道</option><option value="tohoku">東北</option><option value="kanto">関東</option><option value="chubu">中部</option><option value="kinki">近畿</option><option value="chugoku">中国</option><option value="shikoku">四国</option><option value="kyushu">九州</option><option value="okinawa">沖縄</option></select></div>
@@ -60,7 +61,7 @@
   <section id="analysis-controls" class="analysis-controls" aria-label="生息環境と検索条件" hidden>
     <div class="habitat-control">
       <span id="habitat-label" class="control-label">生息環境を選択</span>
-      <button id="habitat-choice" type="button" class="secondary-button" aria-haspopup="dialog" aria-controls="habitat-picker" aria-labelledby="habitat-label habitat-choice">すべての生息環境</button>
+      <button id="habitat-choice" type="button" class="secondary-button" aria-haspopup="dialog" aria-controls="habitat-picker" aria-expanded="false" aria-labelledby="habitat-label habitat-choice-text"><span id="habitat-choice-text">すべての生息環境</span><svg aria-hidden="true"><use href="#chevron-down"/></svg></button>
       <dialog id="habitat-picker" class="habitat-picker" aria-labelledby="habitat-dialog-title">
         <div class="help-heading"><h2 id="habitat-dialog-title">生息環境を選択</h2><button id="habitat-close" type="button" class="help-close" aria-label="環境選択を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div>
         <label class="sr-only" for="habitat-search">環境名・条件で検索</label><input id="habitat-search" type="search" placeholder="環境名・条件で検索" autofocus>
@@ -73,6 +74,7 @@
     </div>
   </section>
   </div>
+  <div class="condition-panel advanced-panel">
   <details id="advanced-conditions" class="advanced-conditions"><summary><strong>詳細条件</strong><span id="advanced-condition-summary"></span></summary>
   <div class="advanced-fields">
     <div class="control scope-control"><label for="scope">分布記録の扱い</label><select id="scope"><option value="recorded">記録のある地域に限定</option><option value="environment">分布記録で絞らない</option></select></div>
@@ -87,7 +89,13 @@
     <p id="elevation-range-note" class="note" role="status"></p>
   </section>
   </details>
+  <button type="button" class="help-button condition-help" popovertarget="advanced-help" aria-label="詳細条件の補足"><svg aria-hidden="true"><use href="#help-icon"/></svg></button>
+  </div>
   </div></details>
+  <button type="button" class="help-button condition-help" popovertarget="region-environment-help" aria-label="地域・環境の条件の補足"><svg aria-hidden="true"><use href="#help-icon"/></svg></button>
+  <div id="region-environment-help" class="help-panel" popover aria-labelledby="region-environment-help-title"><div class="help-heading"><h3 id="region-environment-help-title">地域・環境の条件</h3><button type="button" class="help-close" popovertarget="region-environment-help" popovertargetaction="hide" aria-label="補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>調べたい地域と生息環境を選びます。変更すると、地図の候補地と面積、比較、データ出力に反映されます。生息環境で種の検索結果も絞り込めます。</p></div>
+  <div id="advanced-help" class="help-panel" popover aria-labelledby="advanced-help-title"><div class="help-heading"><h3 id="advanced-help-title">詳細条件</h3><button type="button" class="help-close" popovertarget="advanced-help" popovertargetaction="hide" aria-label="補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>分布記録の扱いでは、記録のある地域に限るか、選んだ地域全体を調べるかを選べます。面積単位を変えると数値の表示が変わります。</p><p>距離と標高の基準は、その条件を使う生息環境に適用します。</p></div>
+  </div>
   <div id="elevation-help" class="help-panel" popover aria-labelledby="elevation-help-title"><div class="help-heading"><h3 id="elevation-help-title">標高の基準</h3><button type="button" class="help-close" popovertarget="elevation-help" popovertargetaction="hide" aria-label="標高の補足を閉じる"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></div><p>生息環境に記された「平地・低山地・山地」を、選んだ標高の範囲で近似します。二つの境界の間を低山地側として扱います。地形や植生帯を確定する分類ではありません。</p><p>100m刻みで基準を変更できます。初期値は200m・800mです。地図・面積・比較・保存結果に同じ基準を適用します。標高データが欠けている場所は、高さの条件が必要な環境の候補には含めません。</p></div>
   <p id="elevation-preview-notice" class="notice local-preview-notice" hidden>標高機能の確認用です。国土地理院の承認待ちのため、一般公開はまだできません。</p>
   <div id="landcover-adjustment" class="landcover-notice" hidden><span id="landcover-adjustment-text"></span><button id="reset-common-landcover" type="button" class="reset-button" aria-label="共通の土地被覆をリセット" title="共通の土地被覆をリセット"><svg aria-hidden="true"><use href="#reset-icon"/></svg></button></div>

@@ -78,7 +78,7 @@ async function updateConditions(ids,apply,{current=()=>true,retry}={}){
   catch(error){console.error(error);}
   if(request!==conditionRequest)return;
   if(!current()){
-    setConditionFeedback('変更した条件は自動で反映されます。');
+    setConditionFeedback('');
     return;
   }
   setConditionFeedback(applied?'集計に条件を反映しました。':'条件を反映できませんでした。',applied?null:retry);
@@ -199,7 +199,7 @@ function setView(next,{push=false,focus=false,range=false,fragment=''}={}){
   syncNavigationIndicator();
   const showConditions=analysisViews.includes(view);
   $('search-entry').hidden=view!=='explore';
-  $('condition-controls').hidden=!showConditions;
+  $('condition-panel').hidden=!showConditions;
   document.querySelector('.scope-bar').hidden=!showConditions;
   $('analysis-controls').hidden=!spatial||!showConditions;
   $('elevation-controls').hidden=!spatial?.profile.elevation||!showConditions;
@@ -330,7 +330,7 @@ function renderHabitats(){
   options.scrollTop=scroll;
   if(focusId)$(focusId)?.focus({preventScroll:true});
   const labels=allHabitats.filter(r=>habitatFilter?.includes(r.id)).map(r=>r.label);
-  $('habitat-choice').textContent=habitatFilter===null?'すべての生息環境':labels.length>1?`${labels.length}件の生息環境を選択中`:labels[0]||'環境未選択';
+  $('habitat-choice-text').textContent=habitatFilter===null?'すべての生息環境':labels.length>1?`${labels.length}件の生息環境を選択中`:labels[0]||'環境未選択';
   $('habitat-selection-note').textContent='評価できない微小生息環境など、面積を計算できない環境も種の絞り込みに使えます。';
   $('habitat-current').textContent=selected.name+'の環境を選択';
   $('selected-habitats').textContent=(selectedRules(selected,spatial.data.rules[selected.id]||[],state).map(r=>r.label+(r.publicationHold?.length?'（計算保留）':r.supported===false?'（未評価）':'')).join(' ／ ')||'未選択');
@@ -695,9 +695,16 @@ async function init(){
     };
     $('species-list').addEventListener('scroll',()=>{const el=$('species-list'),horizontal=el.scrollWidth>el.clientWidth+10,near=horizontal?el.scrollLeft+el.clientWidth>el.scrollWidth-200:el.scrollTop+el.clientHeight>el.scrollHeight-200;if(near&&el.dataset.more==='true'){shown+=50;renderSearch();}},{passive:true});
     const habitatDialog=$('habitat-picker');
-    $('habitat-choice').onclick=()=>habitatDialog.showModal();
+    const habitatChoice=$('habitat-choice');
+    habitatChoice.onclick=()=>{
+      habitatDialog.showModal();
+      habitatChoice.setAttribute('aria-expanded','true');
+    };
     $('habitat-close').onclick=()=>habitatDialog.close();
-    habitatDialog.addEventListener('close',()=>$('habitat-choice').focus());
+    habitatDialog.addEventListener('close',()=>{
+      habitatChoice.setAttribute('aria-expanded','false');
+      habitatChoice.focus();
+    });
     $('habitat-search').oninput=renderHabitats;
     $('rule-audit-search').oninput=renderRuleAudit;
     $('habitat-options').onchange=event=>{const input=event.target;if(input.type!=='checkbox')return;const next=new Set((pendingHabitatFilter?pendingHabitatFilter.ids:habitatFilter)||[]);input.checked?next.add(input.value):next.delete(input.value);applyHabitatFilter([...next]);};

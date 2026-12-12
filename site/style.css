@@ -597,6 +597,7 @@ body .leaflet-popup-content{max-width:calc(100vw - 116px)}
 #habitat-options{border-block:1px solid var(--line);padding:4px 0;scroll-padding-block:6px}
 #habitat-condition-status{padding-top:10px;margin:0}
 #habitat-picker .habitat-actions{padding-block:6px}
+.habitat-actions .reset-button{margin-inline-start:auto;flex-shrink:0}
 #habitat-picker .habitat-option label{padding-block:6px}
 #habitat-picker .habitat-option{border-color:var(--line)}
 body #habitat-picker .habitat-option input:checked{accent-color:var(--teal)}

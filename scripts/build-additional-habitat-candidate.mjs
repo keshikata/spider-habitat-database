@@ -18,7 +18,7 @@ function unpack(info) {
   return JSON.parse(gunzipSync(bytes,{maxOutputLength:info.decodedBytes}));
 }
 assert.ok(publicationProfile(unpack(delivery.query.metadata)).independentContext);
-const hostFiles=['app.js','style.css','index.html','publication-policy.js','delivery.js','query-model.js','query-delivery.js','elevation.js','spatial.js','spatial-model.js','_headers'];
+const hostFiles=['app.js','map.js','style.css','index.html','publication-policy.js','delivery.js','query-model.js','query-delivery.js','elevation.js','spatial.js','spatial-model.js','_headers'];
 const overrides=new Set(hostFiles);
 fs.mkdirSync(output);
 function attach(from,to) {

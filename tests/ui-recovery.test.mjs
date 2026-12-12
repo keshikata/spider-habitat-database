@@ -68,3 +68,18 @@ test('concurrent requests for slides share one in-flight load',async()=>{
   let calls=0,release;const f=fixture(()=>{calls++;return new Promise(resolve=>release=()=>resolve({ok:true,json:async()=>({pages:20})}));});
   const first=f.app.slides();await f.app.slides();assert.equal(calls,1);release();await first;assert.equal(f.nodes.get('viewer').hidden,false);
 });
+
+test('exact search prioritizes Japanese and scientific names while keeping other matches in order',()=>{
+  const items=[['オオジョロウグモ','Trichonephila pilipes'],['ジョロウグモ','Trichonephila clavata'],['コガネグモ','Argiope amoena']];
+  const prioritize=vm.runInNewContext(source+';exactFirst');
+  for(const term of ['ジョロウグモ','trichonephila clavata']){
+    assert.deepEqual(Array.from(prioritize(items,term,item=>item)),[items[1],items[0],items[2]]);
+  }
+  assert.equal(prioritize(items,'',item=>item),items);
+});
+
+test('range label uses the displayed geographic bounds in both save views',()=>{
+  const rangeLabel=vm.runInNewContext(source+';rangeLabel');
+  assert.match(rangeLabel({west:139.231,east:139.39,south:35.99,north:36.05}),/139\.23～139\.39° .*35\.99～36\.05°/);
+  assert.match(rangeLabel(null),/地図で/);
+});

@@ -78,7 +78,7 @@ function updateDatasetLink(params){
   const target=new URLSearchParams(params);
   for(const key of ['dataset','habitat','model','lowlandMax','mountainMin'])target.delete(key);
   if(!spatial.profile.independentContext)target.set('dataset','additional');
-  for(const link of document.querySelectorAll('.dataset-link'))link.href='?'+target;
+  for(const link of document.querySelectorAll('.dataset-link'))link.href='?'+target+(view==='explore'&&link.id==='additional-habitat-link'?'#choose-habitat':'');
   for(const node of document.querySelectorAll('.dataset-warning'))node.hidden=!params.has('habitat')&&!params.has('lowlandMax');
 
 }
@@ -137,7 +137,7 @@ function arrangeExplore(){
 function animateDisclosures(){
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new WeakMap();
-  const selectors='.condition-disclosure,.advanced-conditions,.section-toc,.search-results,.record-geography,.comparison-details,.comparison-species,.map-actions details,.site-map';
+  const selectors='.condition-disclosure,.advanced-conditions,.section-toc,.search-results,.record-geography,.comparison-details,.comparison-species,.site-map';
   document.addEventListener('click',event=>{
     const summary=event.target.closest('summary'),disclosure=summary?.parentElement;
     if(event.defaultPrevented||!disclosure?.matches(selectors)||!disclosure.animate)return;
@@ -194,14 +194,16 @@ function setupPageControls(){
   },{capture:true});
 
   const top=$('back-to-top');
-  const controls='button,select,input,summary,a[href],textarea,.metric,.bar-value,#elevation-range-note';
+  const controls='button,select,input,summary,a[href],textarea,.metric,.bar-value,#elevation-range-note,#elevation-result,.map-legend,#range-bounds,#map-geojson-status,#footer-attribution';
   const update=()=>{
     top.hidden=window.scrollY<=0;
     if(top.hidden||!top.getClientRects().length)return;
     const {left,right,top:y,bottom}=top.getBoundingClientRect();
     const center=[(left+right)/2,(y+bottom)/2];
     const points=[center,[left+6,y+6],[right-6,y+6],[left+6,bottom-6],[right-6,bottom-6]];
-    const overlaps=points.some(([x,y])=>document.elementsFromPoint(x,y).some(element=>{
+    const credits=document.querySelector('.leaflet-control-attribution')?.getBoundingClientRect();
+    const coversCredits=credits&&credits.left<right&&credits.right>left&&credits.top<bottom&&credits.bottom>y;
+    const overlaps=coversCredits||points.some(([x,y])=>document.elementsFromPoint(x,y).some(element=>{
       const control=element.closest(controls);
       return control&&control!==top;
     }));
@@ -246,6 +248,7 @@ function setView(next,{push=false,focus=false,range=false,fragment=''}={}){
   view=next;
   selectExportArea=enteringRange;
   $('map-export-tools').hidden=!selectExportArea;
+  if(selectExportArea)refreshRange();
   if(selectExportArea&&!geoController)setGeoJSONStatus('');
   syncGeoJSONControls();
   for(const id of views)$(id).hidden=id!==view;
@@ -292,10 +295,22 @@ function renderPrefs(){
   if(state.pref&&!ids.includes(+state.pref))state.pref='';
   $('pref').innerHTML='<option value="">全都道府県</option>'+ids.map(id=>`<option value="${id}">${esc(catalog.prefectures[id-1])}</option>`).join('');$('pref').value=state.pref;
 }
+function exactFirst(items,term,label){
+  if(!term)return items;
+  const exact=[],rest=[];
+  for(const item of items){
+    const match=label(item).some(name=>name?.normalize('NFKC').toLowerCase()===term);
+    (match?exact:rest).push(item);
+  }
+  return exact.concat(rest);
+}
+function matchingSpecies(term,genus){
+  return exactFirst(catalog.species.filter(s=>searchableSpecies(s)&&(!genus||s.genus===genus)&&searchIndex.get(s.id).includes(term)),term,s=>[s.name,s.scientific]);
+}
 let searchMatches=[];
 function renderSearch(append=false){
   const term=$('search').value.normalize('NFKC').trim().toLocaleLowerCase();
-  if(!append)searchMatches=catalog.species.filter(s=>searchableSpecies(s)&&searchIndex.get(s.id).includes(term));
+  if(!append)searchMatches=matchingSpecies(term);
   const found=searchMatches;
   const count=int.format(found.length);
   $('search-count').textContent=found.length>shown?`${int.format(shown)} / ${count}種を表示` :count+'種';
@@ -424,7 +439,7 @@ function renderHabitatPicker(){
     });
     habitatIndex={signature,entries};
   }
-  const rules=habitatIndex.entries.filter(item=>item.text.includes(term));
+  const rules=exactFirst(habitatIndex.entries.filter(item=>item.text.includes(term)),term,item=>[item.r.label]);
   const focusId=options.contains(document.activeElement)?document.activeElement.id:'';
   const scroll=options.scrollTop;
   options.innerHTML=rules.map(({r,description})=>`<div class="habitat-option"><label for="habitat-${esc(r.id)}"><input id="habitat-${esc(r.id)}" type="checkbox" value="${esc(r.id)}" ${checked.has(r.id)?'checked':''} aria-labelledby="habitat-name-${esc(r.id)}"><span><strong id="habitat-name-${esc(r.id)}">${esc(r.label)}</strong><small>${esc(shortRuleDescription(r,description))}</small></span></label><button type="button" class="help-button" popovertarget="rule-help" data-help-rule="${esc(r.id)}" aria-label="${esc(r.label)}の補足"><svg aria-hidden="true"><use href="#help-icon"/></svg></button></div>`).join('')||'<p class="note">該当する環境がありません。</p>';
@@ -463,6 +478,8 @@ function applyHabitatFilter(ids){
   const matches=s=>s.environmentCount>0&&(ids===null||(spatial.data.rules[s.id]||[]).some(r=>ids.includes(r.id)));
   const next=matches(selected)?selected:catalog.species.find(s=>matches(s)&&searchIndex.get(s.id).includes(term))||catalog.species.find(matches)||selected,request=++selectionRequest,operation={ids};pendingHabitatFilter=operation;
   return updateConditions([next.id],()=>{
+    if(next.id!==selected.id)explainSelection(selected,next);
+    else if(ids===null)$('species-change').hidden=true;
     habitatFilter=ids;state.habitats=habitatSelection(spatial.data.rules,ids);selected=next;
     shown=50;$('species-list').scrollTop=0;
     renderSearch();renderSelected();renderCompare();renderGenus();renderPicker();renderExportScope();renderMap(true);saveURL();
@@ -517,6 +534,9 @@ function renderSelected(){
   $('selected-name').textContent=s.name;$('selected-scientific').innerHTML=`<em>${esc(s.scientific)}</em>${s.author?` <span class="taxon-author">${esc(s.author)}</span>`:''}`;$('selected-family').innerHTML=`${esc(s.familyJa)} / <span class="taxon-family">${esc(s.family)}</span>`;
   $('taxonomy-note').innerHTML=s.scientific!==s.catalogScientific?`本サイトでは <em>${esc(s.scientific)}</em> として扱います。JSCの表記：<em>${esc(s.catalogScientific)}</em>。`:'';
   $('taxonomy-note').hidden=s.scientific===s.catalogScientific;
+  $('no-record').hidden=state.scope!=='recorded'||allprefs.some(id=>s.records[id]);
+  $('tokyo-view').hidden=catalog.prefectures[Number(state.pref)-1]!=='東京都';
+  $('elevation-result').hidden=true;
   $('area').innerHTML=a.area==null?displayResult(a):`${displayResult(a)}<span>${unit()}</span>`;
   const areaRules=selectedRules(s,spatial?.data.rules[s.id]||[],state).filter(r=>r.supported);
   const hasBuilding=areaRules.some(r=>r.context==='building');
@@ -559,8 +579,19 @@ function renderElevationControls(){
   $('elevation-range-note').textContent=`平地側：${state.lowlandMax}m未満 ／ 低山地側：${state.lowlandMax}m以上${state.mountainMin}m未満 ／ 山地側：${state.mountainMin}m以上`;
 }
 function applyElevationThresholds(value){
+  const previous=view==='explore'?summarize(catalog,effective(selected),state).area:null;
+  $('elevation-result').hidden=true;
   Object.assign(state,elevationThresholds(value));geoController?.abort();map?.closePopup();renderElevationControls();
-  updateConditions([],()=>{renderSearch();renderSelected();renderCompare();renderExportScope();renderMap();saveURL();},{retry:()=>applyElevationThresholds(value)});
+  updateConditions([],()=>{renderSearch();renderSelected();renderCompare();renderExportScope();renderMap();saveURL();
+    if(view!=='explore'||previous==null)return;
+    const current=summarize(catalog,effective(selected),state).area;
+    if(current==null)return;
+    const result=$('elevation-result');
+    const displayed=area=>Number(fmt(area).replaceAll(',',''));
+    const delta=Math.round((displayed(current)-displayed(previous))*10)/10;
+    result.textContent=selected.name+'の候補面積　'+fmt(previous)+' → '+fmt(current)+' '+unit()+'（表示値の差 '+(delta>0?'+':'')+number.format(delta)+' '+unit()+'）';
+    result.hidden=false;
+  },{retry:()=>applyElevationThresholds(value)});
 }
 function initAdditionalHabitats(releaseDate){
   if(!releaseDate)return;
@@ -634,7 +665,7 @@ function initElevation(params){
   $('mountain-min').onchange=()=>applyElevationThresholds({...state,mountainMin:Number($('mountain-min').value)});
   $('reset-elevation').onclick=()=>{applyElevationThresholds(DEFAULT_ELEVATION_THRESHOLDS);$('lowland-max').focus({preventScroll:true});};
 }
-function changeSpecies(id){const s=byId(id);if(!s||!searchableSpecies(s))return;const request=++selectionRequest;pendingHabitatFilter=null;withSpecies([id],()=>{selected=s;renderSearch();renderSelected();renderMap(true);renderGenus();saveURL();},()=>request===selectionRequest);}
+function changeSpecies(id){const s=byId(id);if(!s||!searchableSpecies(s))return;const request=++selectionRequest;pendingHabitatFilter=null;withSpecies([id],()=>{selected=s;$('species-change').hidden=true;renderSearch();renderSelected();renderMap(true);renderGenus();saveURL();},()=>request===selectionRequest);}
 function toggleComparison(id){
   if(comparison.includes(id))return withSpecies([],()=>{comparison=comparison.filter(x=>x!==id);updateCompareButton();renderCompare();saveURL();});
   if(comparison.length>=comparisonLimit){toast(`比較できるのは${comparisonLimit}種までです。先に種を外してください。`);return;}
@@ -649,7 +680,8 @@ function renderCompare(){
   const chipIndex=activeChip?[...chips.querySelectorAll('[data-remove]')].indexOf(activeChip):-1;
   chips.innerHTML=series.map(({s})=>`<span class="chip">${esc(s.name)}<button type="button" class="help-close" data-remove="${s.id}" aria-label="${esc(s.name)}を比較から外す"><svg aria-hidden="true"><use href="#close-icon"/></svg></button></span>`).join('');
   $('comparison-scope').hidden=!series.length;
-  $('comparison-scope').textContent=scopeLabel(scopeOption())+'。'+(state.scope==='recorded'?'記録に基づく対象範囲は種ごとに異なります。同じ範囲で比べるには「分布記録で絞らない」を選んでください。':'同じ範囲で比べます。既知の分布外にも候補地が示されることがあります。');
+  $('comparison-scope').querySelector('button').hidden=state.scope!=='recorded';
+  $('comparison-scope').querySelector('span').textContent=scopeLabel(scopeOption())+'。'+(state.scope==='recorded'?'分布記録により、種ごとに対象範囲が異なる場合があります。':'同じ範囲で比べます。既知の分布外にも候補地が示されることがあります。');
   $('comparison-chart').innerHTML=series.map(({s,a},i)=>`<div class="bar-row"><div class="bar-name"><strong>${esc(s.name)}</strong><small>${esc(s.scientific)}</small></div><div class="bar-track" role="img" aria-label="${esc(s.name)} ${displayResult(a)}${a.area==null?'':' '+unit()}">${a.area>0?`<div class="bar-fill" style="width:${a.area/max*100}%;background:${['#147d85','#246d9c','#356088','#586da1','#667c9b','#4b898c','#286173','#536b72'][i%8]}"></div>`:''}</div><div class="bar-value">${displayResult(a)}${a.area==null?'':` <small>${unit()}</small>`}</div></div>`).join('')||'<p class="empty">種を追加すると、同じ条件で候補面積を比較できます。</p>';
   const environment=(s,a)=>{
     const labels=spatial?selectedRules(s,spatial.data.rules[s.id]||[],state).map(r=>r.label||r.id).join(' / '):'';
@@ -752,17 +784,26 @@ function renderExportScope(){
   const habitats=habitatFilter===null?allHabitatsLabel():selectedHabitatNames().join('、')||'未選択';
   $('export-scope-summary').textContent=selected.name+' / '+scopeLabel(scopeOption())+' / '+unit();
   $('export-habitat-summary').textContent='生息環境：'+habitats;
-  const b=map?.bounds();
-  $('export-bounds').textContent=b?`保存する範囲：東経 ${b.west.toFixed(2)}～${b.east.toFixed(2)}° / 北緯 ${b.south.toFixed(2)}～${b.north.toFixed(2)}°`:'地図で保存する範囲を表示してください。';
+  $('export-bounds').textContent=rangeLabel(map?.bounds());
   $('export-name').textContent=selected.name;
   $('export-comparison').disabled=!comparison.length;
   $('compare-total-link').hidden=!comparison.length;
   $('export-comparison-hint').hidden=Boolean(comparison.length);
   syncGeoJSONControls();
 }
+function rangeLabel(b){
+  return b?`保存する範囲：東経 ${b.west.toFixed(2)}～${b.east.toFixed(2)}° / 北緯 ${b.south.toFixed(2)}～${b.north.toFixed(2)}°`:'地図で保存する範囲を表示してください。';
+}
+let checkingRange=false;
+function refreshRange(){
+  if(!selectExportArea||!map)return;
+  if(checkingRange)geoController?.abort();
+  $('range-bounds').textContent=rangeLabel(map.bounds());
+  if(!geoController)setGeoJSONStatus('');
+}
 function renderPicker(){
   if(!$('compare-picker').open)return;
-  const term=$('compare-search').value.normalize('NFKC').toLowerCase().trim(),genus=compareGenus,found=catalog.species.filter(s=>searchableSpecies(s)&&(!genus||s.genus===genus)&&searchIndex.get(s.id).includes(term));$('compare-options').innerHTML=found.slice(0,50).map(s=>`<button type="button" data-candidate="${s.id}"><span>${esc(s.name)}</span> <em>${esc(s.scientific)}</em></button>`).join('')+(found.length>50?'<p class="note">検索すると候補を絞れます。</p>':'');if(!found.length)$('compare-options').textContent='該当する種がありません。';}
+  const term=$('compare-search').value.normalize('NFKC').toLowerCase().trim(),genus=compareGenus,found=matchingSpecies(term,genus);$('compare-options').innerHTML=found.slice(0,50).map(s=>`<button type="button" data-candidate="${s.id}"><span>${esc(s.name)}</span> <em>${esc(s.scientific)}</em></button>`).join('')+(found.length>50?'<p class="note">検索すると候補を絞れます。</p>':'');if(!found.length)$('compare-options').textContent='該当する種がありません。';}
 function chooseCandidate(id){
   const s=byId(id),add=$('compare-add-button');
   compareCandidate=s?.id;
@@ -785,13 +826,14 @@ function renderGenus(){
   $('compare-genus-choice-text').innerHTML=compareGenus?genusLabel(compareGenus):'すべての属';
 }
 function chooseGenus(genus){compareGenus=genus;renderGenus();chooseCandidate(null);renderPicker();$('compare-genus').open=false;}
-async function ensureMap(){if(map)return map;if(!mapPromise)mapPromise=(async()=>{if(!window.L)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./vendor/leaflet/leaflet.js';script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('地図ライブラリを取得できません'));};document.head.append(script);});map=createHabitatMap(catalog,fmt,unit);map.setBasemap($('basemap').value);return map;})().catch(e=>{mapPromise=null;throw e;});return mapPromise;}
+async function ensureMap(){if(map)return map;if(!mapPromise)mapPromise=(async()=>{if(!window.L)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./vendor/leaflet/leaflet.js';script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('地図ライブラリを取得できません'));};document.head.append(script);});map=createHabitatMap(catalog,fmt,unit,refreshRange);map.setBasemap($('basemap').value);return map;})().catch(e=>{mapPromise=null;throw e;});return mapPromise;}
 async function renderMap(fit=false){
   if(view!=='explore'){if(fit)mapViewport=false;return;}
   try{
     const m=await ensureMap();
     if(view!=='explore'){m.suspend();return;}
     m.resize();
+    refreshRange();
     if(fit||!mapViewport)mapViewport=true;
     syncGeoJSONControls();
     await m.render({species:effective(selected),prefs:prefecturesFor(catalog,state.region,state.pref,state.scope,selected),fit,spatial,settings:{...state}});
@@ -814,7 +856,7 @@ async function renderMap(fit=false){
 }
 function syncGeoJSONControls(){
   const busy=Boolean(geoController);
-  for(const id of ['export-geojson','save-map-geojson'])$(id).disabled=!spatial||!mapViewport||busy;
+  for(const id of ['export-geojson','save-map-geojson','check-range'])$(id).disabled=!spatial||!mapViewport||busy;
   $('finish-map-export').disabled=busy;
   for(const id of ['cancel-geojson','cancel-map-geojson'])$(id).hidden=!busy;
 }
@@ -822,16 +864,60 @@ function setGeoJSONStatus(message){
   $('geojson-status').textContent=message;
   $('map-geojson-status').textContent=message;
 }
-async function downloadGeoJSON(){
+async function downloadGeoJSON(countOnly=false){
   if(!spatial||geoController||!mapViewport)return;
   const settings=structuredClone(state),species={...selected},prefs=prefecturesFor(catalog,state.region,state.pref,state.scope,selected),bounds=map.bounds();
   if(!prefs.length){setGeoJSONStatus('対象県がありません。');return;}
+  checkingRange=countOnly;
   geoController=new AbortController();syncGeoJSONControls();setGeoJSONStatus('候補区画を準備しています…');
-  try{const result=await spatial.exportGeoJSON({prefs,bounds,species,settings,catalog,signal:geoController.signal,onProgress:(n,total)=>{setGeoJSONStatus(`候補区画を処理中 ${n} / ${total}`);}});const content=JSON.stringify(result);if(content.length>64000000)throw new Error('出力が大きいため、地図を拡大してください。');const url=URL.createObjectURL(new Blob([content],{type:'application/geo+json'}));const a=document.createElement('a');a.href=url;a.download='spider-candidates-'+species.id+'-'+catalog.date+'.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setGeoJSONStatus(`${int.format(result.features.length)}区画を保存しました。`);}
+  try{
+    const result=await spatial.exportGeoJSON({prefs,bounds,species,settings,catalog,signal:geoController.signal,onProgress:(n,total)=>{setGeoJSONStatus(`候補区画を処理中 ${n} / ${total}`);}});
+    if(geoController.signal.aborted)return;
+    const content=JSON.stringify(result);
+    if(content.length>64000000)throw new Error('出力が大きいため、地図を拡大してください。');
+    if(countOnly){setGeoJSONStatus('保存対象は'+int.format(result.features.length)+'区画です。');return;}
+    const url=URL.createObjectURL(new Blob([content],{type:'application/geo+json'}));
+    const a=document.createElement('a');a.href=url;a.download='spider-candidates-'+species.id+'-'+catalog.date+'.geojson';
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setGeoJSONStatus(`${int.format(result.features.length)}区画を保存しました。`);}
   catch(error){setGeoJSONStatus(error.name==='AbortError'?'出力を中止しました。':error.message);}
-  finally{geoController=null;syncGeoJSONControls();}
+  finally{checkingRange=false;geoController=null;syncGeoJSONControls();}
+}
+function explainSelection(previous,next){
+  const notice=$('species-change');
+  notice.hidden=!previous||previous.id===next.id;
+  if(!notice.hidden){
+    notice.querySelector('span').textContent=previous.name+'は選択した環境の対象外です。'+next.name+'に表示を切り替えました。';
+  }
+}
+function goToCondition(id){
+  $('condition-controls').open=true;
+  if(id!=='habitat-choice')$('advanced-conditions').open=true;
+  const target=$(id);
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'center'});
 }
 function initViewControls(){
+  $('find-habitat').onclick=()=>goToCondition('habitat-choice');
+  for(const button of document.querySelectorAll('[data-scope-jump]'))button.onclick=()=>{
+    $('scope').value='environment';
+    $('scope').dispatchEvent(new Event('change',{bubbles:true}));
+    const target=view==='compare'?$('comparison-scope'):$('area-metrics');
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
+  $('map-help').querySelector('.map-links').addEventListener('click',()=>{
+    $('map-help').hidePopover();
+    if($('map-wrap').classList.contains('map-expanded'))map.closeExpansion();
+  },true);
+  $('go-elevation').onclick=()=>goToCondition('mountain-min');
+  document.querySelector('[data-result-jump]').onclick=()=>{
+    const list=$('species-results');
+    list.open=true;
+    list.querySelector('summary').focus();
+    list.scrollIntoView({block:'start'});
+  };
   results=$('species-list');
   $('habitat-options').addEventListener('click',populateHabitatHelp);
   $('species-results').addEventListener('toggle',showSelected);
@@ -878,7 +964,10 @@ async function init(){
       state.habitats=habitatSelection(spatial.data.rules,habitatFilter);
       if(!searchableSpecies(selected))selected=catalog.species.find(searchableSpecies)||selected;
     }
+    explainSelection(byId(params.get('species')),selected);
+    $('go-elevation').hidden=!spatial?.profile.elevation;
     state.unit=params.get('unit')==='ha'?'ha':'km2';$('unit').value=state.unit;
+    const chooseAfterSwitch=location.hash==='#choose-habitat';
     const {next:initialView,fragment}=locationView();
     if(analysisViews.includes(initialView))await spatial.ensureSpecies([selected.id,...(['compare','export'].includes(initialView)?comparison:[])],state);
     $('region').value=state.region;$('scope').value=state.scope;renderPrefs();$('boot').hidden=true;$('workspace').hidden=false;
@@ -934,10 +1023,23 @@ async function init(){
       renderHabitatPicker();
       habitatChoice.setAttribute('aria-expanded','true');
     };
+    if(chooseAfterSwitch&&initialView==='explore'){
+      $('condition-controls').open=true;
+      $('habitat-dialog-title').textContent=spatial.profile.independentContext?'21環境から選択':'標高版の生息環境を選択';
+      habitatChoice.click();
+    }
     $('habitat-close').onclick=()=>habitatDialog.close();
     habitatDialog.addEventListener('close',()=>{
+      $('habitat-dialog-title').textContent='生息環境を選択';
       habitatChoice.setAttribute('aria-expanded','false');
       habitatChoice.focus();
+      if(view==='explore'&&(pendingHabitatFilter?.ids||habitatFilter)){
+        $('species-results').open=true;
+        if(compactLayout.matches){
+          $('condition-controls').open=false;
+          $('species-results').querySelector('summary').focus();
+        }
+      }
     });
     $('habitat-search').oninput=renderHabitatPicker;
     $('rule-audit-search').oninput=renderRuleAudit;
@@ -982,7 +1084,10 @@ async function init(){
         if(!opensPicker&&!picker.contains(e.target)&&!e.target.closest('.help-panel'))picker.open=false;
       });
     }
-    $('export-csv').onclick=()=>withSpecies(comparison,downloadCompare);$('basemap').onchange=()=>map?.setBasemap($('basemap').value);
+    $('export-csv').onclick=()=>withSpecies(comparison,downloadCompare);$('basemap').onchange=()=>{
+      $('map-hint').hidden=$('basemap').value!=='blank';
+      map?.setBasemap($('basemap').value);
+    };
     $('choose-export-area').onclick=()=>setView('explore',{push:true,range:true});
     $('finish-map-export').onclick=()=>{
       selectExportArea=false;
@@ -990,7 +1095,8 @@ async function init(){
       $('map-wrap').focus({preventScroll:true});
       saveURL();
     };
-    for(const id of ['export-geojson','save-map-geojson'])$(id).onclick=downloadGeoJSON;
+    for(const id of ['export-geojson','save-map-geojson'])$(id).onclick=()=>downloadGeoJSON();
+    $('check-range').onclick=()=>downloadGeoJSON(true);
     for(const id of ['cancel-geojson','cancel-map-geojson'])$(id).onclick=()=>geoController?.abort();
 
     $('compare-search').oninput=renderPicker;$('export-selected').onclick=()=>withSpecies([selected.id],()=>downloadEnvironment([selected.id]));$('export-comparison').onclick=()=>withSpecies(comparison,()=>downloadEnvironment(comparison));$('export-prefectures').onclick=downloadPrefectures;

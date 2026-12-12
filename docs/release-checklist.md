@@ -24,7 +24,7 @@ node scripts/check-public-site.mjs NEW_SITE
 
 既存の108環境の配信フォルダーと検査済みの21環境のデータがあれば、上記の組み立てと検査の2コマンドだけを実行します。CSS、HTML、JavaScript は site から取り込みます。比較用の切り替えバーやテスト資料は配信しません。背景地図の初期値は「背景なし」です。
 
-- 公開前に npm test を実行し、直前の配信版とファイルごとのハッシュを照合します。画面だけを変更した場合の差分は index.html、style.css、app.js に限定します。
+- 公開前に npm test を実行し、直前の配信版とファイルごとのハッシュを照合します。画面だけを変更した場合の差分は index.html、style.css、app.js、map.js に限定します。
 - 旧版の配信ファイルとコミットを記録し、公開後は node scripts/check-deployment.mjs https://spider-habitat-atlas.pages.dev/ NEW_SITE で配信内容を照合します。
 
 ## 保存版（追加環境）を将来公開する場合

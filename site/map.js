@@ -23,7 +23,7 @@ export async function readCompressed(url, {signal, bytes=2000000, decodedBytes=1
 const validCell=(x,y,counts)=>Number.isInteger(x)&&x>=1600&&x<=4400&&Number.isInteger(y)&&y>=2400&&y<=6000&&counts.length===16&&counts.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2000000);
 const bounds=(x,y,step)=>({x,y,west:100+x/80,east:100+(x+step)/80,south:y/120,north:(y+step)/120});
 
-export function createHabitatMap(catalog, formatArea, unit){
+export function createHabitatMap(catalog, formatArea, unit, onViewportChange=()=>{}){
   const $=id=>document.getElementById(id),m=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:4,maxZoom:14,zoomAnimation:false,trackResize:false}).setView([36.5,137.5],5);
   L.control.zoom({zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(m);
   const tile=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'no-referrer',attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'});
@@ -40,14 +40,15 @@ export function createHabitatMap(catalog, formatArea, unit){
     onAdd(map){this._map=map;this.canvas=L.DomUtil.create('canvas','habitat-canvas');map.getPanes().overlayPane.appendChild(this.canvas);this.cells=[];this.hit=new Map();map.on('moveend resize zoomend',this.redraw,this);map.on('click',this.onClick,this);},
     setCells(cells,step){this.step=step;this.cells=[];this.hit=new Map();for(const c of cells){const total=c.counts.reduce((a,b)=>a+b,0),matching=c.matching??species.classes.reduce((n,k)=>n+c.counts[k],0);if(!matching)continue;const cell={...c,total,matching,ratio:total?matching/total:0};this.cells.push(cell);this.hit.set(c.x+','+c.y,cell);}this.redraw();},
     redraw(){const size=m.getSize(),dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=size.x*dpr;this.canvas.height=size.y*dpr;this.canvas.style.width=size.x+'px';this.canvas.style.height=size.y+'px';L.DomUtil.setPosition(this.canvas,m.containerPointToLayerPoint([0,0]));const ctx=this.canvas.getContext('2d');ctx.scale(dpr,dpr);const b=m.getBounds(),xs=new Map(),ys=new Map();ctx.globalAlpha=.76;for(const c of this.cells){if(c.east<b.getWest()||c.west>b.getEast()||c.north<b.getSouth()||c.south>b.getNorth())continue;if(!xs.has(c.x)){const p=m.latLngToContainerPoint([b.getNorth(),c.west]),p2=m.latLngToContainerPoint([b.getNorth(),c.east]);xs.set(c.x,[p.x,p2.x-p.x]);}if(!ys.has(c.y)){const p=m.latLngToContainerPoint([c.north,b.getWest()]),p2=m.latLngToContainerPoint([c.south,b.getWest()]);ys.set(c.y,[p.y,p2.y-p.y]);}const[x,w]=xs.get(c.x),[y,h]=ys.get(c.y);ctx.fillStyle=c.ratio<.1?'#88cbd0':c.ratio<.3?'#3698ac':'#07576e';ctx.fillRect(x,y,Math.max(w,.65),Math.max(h,.65));}},
-    onClick(e){if(this.canvas.hidden)return;const step=this.step||8,x=Math.floor((e.latlng.lng-100)*80/step)*step,y=Math.floor(e.latlng.lat*120/step)*step,c=this.hit.get(x+','+y);if(!c)return;const detail=step<=1?`該当面積 ${formatArea(c.matching*pixelArea((c.south+c.north)/2))} ${unit()}<br>`:'拡大すると詳細な区画を確認できます。<br>';L.popup().setLatLng(e.latlng).setContent(`<strong>${step===.25?'約250mの区画':step===1?'約1kmの区画':'広域の集計区画'}</strong><p>${c.prefs.map(p=>esc(catalog.prefectures[p-1])).join('・')}<br>${detail}収録画素のうち該当 ${(c.ratio*100).toFixed(1)}%</p><small>区画内のどこに環境があるかは示していません。</small>`).openOn(m);}
+    onClick(e){if(this.canvas.hidden)return;const step=this.step||8,x=Math.floor((e.latlng.lng-100)*80/step)*step,y=Math.floor(e.latlng.lat*120/step)*step,c=this.hit.get(x+','+y);if(!c)return;const detail=step<=1?`該当面積 ${formatArea(c.matching*pixelArea((c.south+c.north)/2))} ${unit()}<br>`:'拡大すると詳細な区画を確認できます。<br>';L.popup().setLatLng(e.latlng).setContent(`<strong>${step===.25?'約250mの区画':step===1?'約1kmの区画':'広域の集計区画'}</strong><p>${c.prefs.map(p=>esc(catalog.prefectures[p-1])).join('・')}<br>${detail}区画内で条件に合う場所の割合 ${(c.ratio*100).toFixed(1)}%</p><small>区画内のどこに環境があるかは示していません。</small>`).openOn(m);}
   });
   const layer=new Layer().addTo(m),scale=L.control.scale({imperial:false}).addTo(m);
   new ResizeObserver(()=>{scale.getContainer().style.marginBottom=(Math.ceil(m.attributionControl.getContainer().getBoundingClientRect().height)+5)+'px';}).observe(m.attributionControl.getContainer());
-  const controls=L.control({position:'topright'});
   let closeExpansion;
-  controls.onAdd=()=>{
-    const panel=L.DomUtil.create('div','map-actions');L.DomEvent.disableClickPropagation(panel);L.DomEvent.disableScrollPropagation(panel);
+  {
+    const panel=$('map-tools');
+    panel.classList.add('map-actions');
+    panel.replaceChildren();
     const add=(label,action,pressed,target=panel)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.title=label;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.onclick=()=>action(b);target.append(b);return b;};
     add('候補範囲へ',()=>fit());
     const menu=document.createElement('details'),trigger=document.createElement('summary'),options=document.createElement('div');
@@ -79,8 +80,19 @@ export function createHabitatMap(catalog, formatArea, unit){
       if(restoreFocus)(menu.open?expand:trigger).focus();
     };
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#map-help:popover-open'))closeExpansion(true);if(e.key==='Tab'){const wrap=$('map').closest('.map-wrap');if(!wrap.classList.contains('map-expanded'))return;const items=[...wrap.querySelectorAll('button:not(:disabled),select,summary,a[href],[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
-    return panel;
-  };controls.addTo(m);
+    menu.addEventListener('click',event=>{
+      if(event.target.closest('button')&&event.target!==expand){menu.open=false;trigger.focus({preventScroll:true});}
+    });
+    document.addEventListener('click',event=>{if(!menu.contains(event.target))menu.open=false;});
+    menu.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&menu.open){
+        event.stopPropagation();
+        menu.open=false;
+        trigger.focus();
+      }
+    });
+    $('tokyo-view').onclick=()=>m.fitBounds([[35.48,138.92],[35.91,139.94]],{padding:[8,8]});
+  }
   const retry=()=>{
     const status=$('map-status'),button=document.createElement('button');
     button.type='button';
@@ -119,7 +131,7 @@ export function createHabitatMap(catalog, formatArea, unit){
     }catch(error){if(error.name!=='AbortError'&&own===version){retry();console.error(error);}}
   }
   async function render(options){latestOptions=options;spatial=options.spatial;settings=options.settings;updateElevationCredit(spatial?.profile);species=options.species;prefs=options.prefs;const own=++version;controller?.abort();controller=new AbortController();layer.setCells([],1);m.closePopup();if(!species.classes.length||!prefs.length){ready=false;$('map-status').textContent=!species.classes.length?(species.availableClassCount?'対象の土地被覆がすべてオフです。ボタンをオンにすると候補を表示します。':species.publicationHoldCount?'選択した生息環境は計算保留です。「方法と出典」で理由を確認できます。':'選択した生息環境は、現在のデータでは判定できません。'):'選択範囲にこの種の県別記録はありません。';return;}$('map-status').textContent='環境候補を読み込んでいます…';try{await prepare(controller.signal,Boolean(spatial));if(own!==version)return;ready=true;if(options.fit){ready=false;fit();ready=true;}await update();}catch(error){if(error.name!=='AbortError'&&own===version){retry();console.error(error);}}}
-  m.on('moveend',update);
+  m.on('moveend',()=>{onViewportChange();update();});
   new ResizeObserver(()=>{if($('map').clientWidth&&$('map').clientHeight)m.invalidateSize({animate:false});}).observe($('map'));
-  return {render,fit,bounds(){const b=m.getBounds();return {west:b.getWest(),east:b.getEast(),south:b.getSouth(),north:b.getNorth()};},resize(){m.invalidateSize();layer.redraw();},closePopup(){m.closePopup();},suspend(){ready=false;version++;controller?.abort();closeExpansion?.(false);},setBasemap(value){value==='pale'?tile.addTo(m):m.removeLayer(tile);refreshPlaceLabels();}};
+  return {render,closeExpansion:()=>closeExpansion(false),fit,bounds(){const b=m.getBounds();return {west:b.getWest(),east:b.getEast(),south:b.getSouth(),north:b.getNorth()};},resize(){m.invalidateSize();layer.redraw();},closePopup(){m.closePopup();},suspend(){ready=false;version++;controller?.abort();closeExpansion?.(false);},setBasemap(value){value==='pale'?tile.addTo(m):m.removeLayer(tile);refreshPlaceLabels();}};
 }

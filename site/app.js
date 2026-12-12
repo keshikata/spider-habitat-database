@@ -20,7 +20,7 @@ function showSelected(){
   }
 }
 
-let catalog,selected,view='explore',shown=50,comparison=[],map,mapPromise,toastTimer,compareCandidate,spatial,geoController;
+let catalog,selected,view='explore',shown=50,comparison=[],map,mapPromise,toastTimer,spatial,geoController;
 const views=['explore','compare','guide','intro','methods','updates','export'];
 const analysisViews=['explore','compare','export'];
 function locationView(){
@@ -458,7 +458,7 @@ function applyHabitatFilter(ids){
     else if(ids===null)$('species-change').hidden=true;
     habitatFilter=ids;state.habitats=habitatSelection(spatial.data.rules,ids);selected=next;
     shown=50;$('species-list').scrollTop=0;
-    renderSearch();renderSelected();renderCompare();renderGenus();renderPicker();renderExportScope();renderMap(true);saveURL();
+    renderSearch();renderSelected();renderGenus();renderCompare();renderExportScope();renderMap(true);saveURL();
   },{current:()=>request===selectionRequest,retry:()=>applyHabitatFilter(ids)}).finally(()=>{
     if(pendingHabitatFilter===operation){pendingHabitatFilter=null;if(habitatFilter!==ids)renderHabitatPicker();}
   });
@@ -707,6 +707,7 @@ function renderCompare(){
   $('export-csv').disabled=!series.length;
   $('export-csv').hidden=!series.length;
   $('next-species').hidden=series.length!==1;
+  renderPicker();
   const shortcut=$('use-map-species');
   if(series.length&&document.activeElement===shortcut)$('compare-choice').focus({preventScroll:true});
   $('comparison-empty').hidden=series.length>0;
@@ -786,23 +787,62 @@ function refreshRange(){
   $('range-bounds').textContent=rangeLabel(map.bounds());
   if(!geoController)setGeoJSONStatus('');
 }
+const pendingSpecies=new Set();
+let pickerMatches=[];
+function updatePicker(syncChecks=true){
+  const count=pendingSpecies.size,remaining=comparisonLimit-comparison.length-count;
+  const extra=pickerMatches.filter(s=>!pendingSpecies.has(s.id)).length;
+  $('compare-choice-text').textContent=count?count+'種を選択中':'種を選択';
+  $('compare-add-button').disabled=!count;
+  $('compare-select-all').disabled=!extra||extra>remaining;
+  $('compare-clear').disabled=!count;
+  $('compare-progress').textContent=count+'種を選択中 ／ あと'+remaining+'種'+
+    (extra>remaining&&remaining?'。一括選択するには検索結果を絞ってください。':'');
+  for(const input of $('compare-options').querySelectorAll('input')){
+    input.checked=pendingSpecies.has(input.value);
+    input.disabled=!input.checked&&!remaining;
+  }
+}
 function renderPicker(){
-  if(!$('compare-picker').open)return;
-  const term=$('compare-search').value.normalize('NFKC').toLowerCase().trim(),genus=compareGenus,found=matchingSpecies(term,genus);$('compare-options').innerHTML=found.slice(0,50).map(s=>`<button type="button" data-candidate="${s.id}"><span>${esc(s.name)}</span> <em>${esc(s.scientific)}</em></button>`).join('')+(found.length>50?'<p class="note">検索すると候補を絞れます。</p>':'');if(!found.length)$('compare-options').textContent='該当する種がありません。';}
-function chooseCandidate(id){
-  const s=byId(id),add=$('compare-add-button');
-  compareCandidate=s?.id;
-  add.disabled=!s;
-  $('compare-choice-text').innerHTML=s?`${esc(s.name)} <em>${esc(s.scientific)}</em>`:'種を選択';
+  const options=$('compare-options');
+  const existing=new Set(comparison);
+  for(const id of pendingSpecies){
+    const s=byId(id);
+    if(existing.has(id)||!searchableSpecies(s))pendingSpecies.delete(id);
+  }
+  if(pendingSpecies.size+comparison.length>comparisonLimit)pendingSpecies.clear();
+  if($('compare-picker').open){
+    const term=$('compare-search').value.normalize('NFKC').toLowerCase().trim();
+    pickerMatches=matchingSpecies(term,compareGenus).filter(s=>!existing.has(s.id));
+    options.innerHTML=pickerMatches.map(s=>`<label><input type="checkbox" value="${esc(s.id)}"><span>${esc(s.name)} <em>${esc(s.scientific)}</em></span></label>`).join('')||'<p class="note">追加できる種がありません。</p>';
+    options.scrollTop=0;
+  }else{
+    pickerMatches=[];
+    options.replaceChildren();
+  }
+  updatePicker();
+}
+async function addCheckedSpecies(){
+  const ids=[...pendingSpecies];
+  if(!ids.length)return;
   $('compare-picker').open=false;
-  if(s)add.focus();
+  await withSpecies(ids,()=>{
+    const next=[...new Set([...comparison,...ids])];
+    if(next.length>comparisonLimit||ids.some(id=>!pendingSpecies.has(id)))return;
+    comparison=next;
+    pendingSpecies.clear();
+    $('compare-search').value='';
+    updateCompareButton();
+    renderCompare();
+    saveURL();
+    if(view==='compare')$('compare-choice').focus({preventScroll:true});
+  });
 }
 function renderGenus(){
-  if(!compareGenus&&!compareCandidate&&!$('compare-genus').open)return;
+  if(!compareGenus&&!$('compare-genus').open){$('compare-genus-choice-text').textContent='すべての属';$('compare-add-genus').disabled=true;return;}
   const genera=[...new Set(catalog.species.filter(searchableSpecies).map(s=>s.genus))].sort();
   if(!genera.includes(compareGenus))compareGenus='';
   $('compare-add-genus').disabled=!compareGenus;
-  if(compareCandidate&&(!searchableSpecies(byId(compareCandidate))||(compareGenus&&byId(compareCandidate).genus!==compareGenus)))chooseCandidate(null);
   const genusLabel=genus=>{
     const name=Object.hasOwn(GENUS_NAMES,genus)?GENUS_NAMES[genus]:'';
     return (name?'<span>'+esc(name)+'</span> ':'')+'<em>'+esc(genus)+'</em>';
@@ -810,7 +850,7 @@ function renderGenus(){
   if($('compare-genus').open)$('compare-genus-options').innerHTML='<button type="button" data-genus="">すべての属</button>'+genera.map(g=>`<button type="button" data-genus="${esc(g)}">${genusLabel(g)}</button>`).join('');
   $('compare-genus-choice-text').innerHTML=compareGenus?genusLabel(compareGenus):'すべての属';
 }
-function chooseGenus(genus){compareGenus=genus;renderGenus();chooseCandidate(null);renderPicker();$('compare-genus').open=false;}
+function chooseGenus(genus){compareGenus=genus;renderGenus();renderPicker();$('compare-genus').open=false;}
 async function ensureMap(){if(map)return map;if(!mapPromise)mapPromise=(async()=>{if(!window.L)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./vendor/leaflet/leaflet.js';script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('地図ライブラリを取得できません'));};document.head.append(script);});map=createHabitatMap(catalog,fmt,unit,refreshRange);map.setBasemap($('basemap').value);return map;})().catch(e=>{mapPromise=null;throw e;});return mapPromise;}
 async function renderMap(fit=false){
   if(view!=='explore'){if(fit)mapViewport=false;return;}
@@ -956,7 +996,7 @@ async function init(){
     const {next:initialView,fragment}=locationView();
     if(analysisViews.includes(initialView))await spatial.ensureSpecies([selected.id,...(['compare','export'].includes(initialView)?comparison:[])],state);
     $('region').value=state.region;$('scope').value=state.scope;renderPrefs();$('boot').hidden=true;$('workspace').hidden=false;
-    chooseCandidate(null);
+    renderPicker();
     $('compare-picker').addEventListener('toggle',renderPicker);
     $('compare-genus').addEventListener('toggle',renderGenus);
     $('use-map-species').onclick=()=>toggleComparison(selected.id);
@@ -983,7 +1023,7 @@ async function init(){
       event.preventDefault();
       setView(link.dataset.view,{push:true,focus:true,fragment:new URL(link.href).hash});
     });
-    document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(el.dataset.view)setView(el.dataset.view,{push:true,focus:true});if(el.dataset.species)changeSpecies(el.dataset.species);if(el.dataset.remove)toggleComparison(el.dataset.remove);if(el.dataset.candidate)chooseCandidate(el.dataset.candidate);});
+    document.addEventListener('click',event=>{const el=event.target.closest('button');if(!el)return;if(el.dataset.view)setView(el.dataset.view,{push:true,focus:true});if(el.dataset.species)changeSpecies(el.dataset.species);if(el.dataset.remove)toggleComparison(el.dataset.remove);});
     const resetSearch=()=>{shown=50;$('species-list').scrollTop=0;$('species-list').scrollLeft=0;renderSearch();};
     if(matchMedia('(max-width:800px)').matches)$('species-results').open=false;
     $('search').addEventListener('input',()=>{$('species-results').open=true;resetSearch();});
@@ -1034,14 +1074,25 @@ async function init(){
       if(id==='region'){state.pref='';renderPrefs();}
       map?.closePopup();
       const refresh=()=>updateConditions([],()=>{
-        renderGenus();renderPicker();renderSearch();renderSelected();renderCompare();renderExportScope();
+        renderGenus();renderSearch();renderSelected();renderCompare();renderExportScope();
         if(id!=='unit')renderMap(['region','pref','scope'].includes(id));
         saveURL();
       },{retry:refresh});
       refresh();
     });
     $('add-compare').onclick=async()=>{const id=selected.id,exists=comparison.includes(id);await toggleComparison(id);if(!exists&&comparison.includes(id))toast('面積比較に追加しました');};
-    $('compare-add-button').onclick=()=>{const id=compareCandidate;if(!id)return;if(comparison.includes(id))toast('この種は比較に入っています');else toggleComparison(id);};
+    $('compare-add-button').onclick=addCheckedSpecies;
+    $('compare-options').onchange=event=>{
+      const input=event.target;
+      if(input.checked)pendingSpecies.add(input.value);
+      else pendingSpecies.delete(input.value);
+      updatePicker(comparison.length+pendingSpecies.size>=comparisonLimit-1);
+    };
+    $('compare-select-all').onclick=()=>{
+      for(const s of pickerMatches)pendingSpecies.add(s.id);
+      updatePicker();
+    };
+    $('compare-clear').onclick=()=>{pendingSpecies.clear();updatePicker();};
     $('compare-genus-options').onclick=e=>{
       const button=e.target.closest('[data-genus]');
       if(!button)return;

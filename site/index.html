@@ -123,7 +123,7 @@
       </div>
       <p id="no-record" class="notice" hidden>選択した地域には、この種のJSCの分布記録がありません。<button type="button" class="text-button" data-scope-jump>分布記録で絞らず、環境から探す</button></p>
       <div id="map-wrap" class="map-wrap" role="region" aria-labelledby="map-title" tabindex="-1">
-        <div class="map-toolbar"><div><strong id="map-title">候補地の地図</strong><span id="map-resolution">広域表示</span><button type="button" class="help-button map-info" popovertarget="map-help" aria-label="地図の見方と出典"><svg aria-hidden="true"><use href="#info-icon"></use></svg>見方・出典</button></div><div><label for="basemap">背景地図</label><select id="basemap"><option value="blank" selected>背景なし</option><option value="pale">淡色地図</option></select></div><div id="map-tools"></div></div>
+        <div class="map-toolbar"><div><strong id="map-title">候補地の地図</strong><span id="map-resolution">広域表示</span></div><div><label for="basemap">背景地図</label><select id="basemap"><option value="blank" selected>背景なし</option><option value="pale">淡色地図</option></select></div><div id="map-tools"></div></div>
         <div id="map-export-tools" class="map-export-tools" hidden>
           <p id="range-bounds" class="note"></p>
           <div><button id="check-range" class="text-button" type="button">区画数を確認</button><button id="save-map-geojson" type="button" class="primary-button" disabled="">この範囲をGeoJSONで保存</button><button id="cancel-map-geojson" type="button" class="text-button" hidden>保存を中止</button><button id="finish-map-export" type="button" class="text-button">範囲選択を終了</button></div>
@@ -131,10 +131,11 @@
         </div>
         <div class="map-area">
           <div id="map" role="region" aria-label="生息環境の条件に合う候補地図"></div>
+          <span id="map-hint">地名や道路は「淡色地図」で表示</span>
           <div id="map-status" class="map-status" role="status"></div>
         </div>
-        <div class="map-legend"><div class="map-legend-scale"><span>色が濃いほど、区画内で条件に合う場所の割合が大きくなります。</span><span class="legend-band"><i class="legend-one"></i>0%超〜10%未満</span><span class="legend-band"><i class="legend-two"></i>10%以上〜30%未満</span><span class="legend-band"><i class="legend-three"></i>30%以上</span></div></div>
-        <div class="map-hints"><span id="map-hint">「淡色地図」では地名や道路も表示されます。</span> <button id="tokyo-view" class="text-button" type="button" hidden>東京都の本土側を拡大</button></div>
+        <div class="map-legend"><div class="map-legend-scale"><span>色が濃いほど、区画内で条件に合う場所の割合が大きくなります。</span><span class="legend-band"><i class="legend-one"></i>0%超〜10%未満</span><span class="legend-band"><i class="legend-two"></i>10%以上〜30%未満</span><span class="legend-band"><i class="legend-three"></i>30%以上</span></div><button type="button" class="help-button map-info" popovertarget="map-help" aria-label="地図の見方と出典" title="地図の見方と出典"><svg aria-hidden="true"><use href="#help-icon"></use></svg></button></div>
+        <div class="map-hints"><button id="tokyo-view" class="text-button" type="button" hidden>東京都の本土側を拡大</button></div>
         <div id="map-help" class="help-panel" popover aria-labelledby="map-help-title"><div class="help-heading"><h3 id="map-help-title">地図の見方と出典</h3><button type="button" class="help-close" popovertarget="map-help" popovertargetaction="hide" aria-label="地図情報を閉じる"><svg aria-hidden="true"><use href="#close-icon"></use></svg></button></div><p>色の付いた範囲は調査の候補地です。実際の生息範囲や出現確率を示すものではありません。着色は、区画に収録した画素のうち、選んだ条件に合う画素の割合を示します。該当する画素がない区画には色を付けません。区画内の位置や実際の生息を調べるには、現地調査が必要です。</p><p>背景：<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>。低ズームの海岸線：United States, National Imagery and Mapping Agency, Vector Map Level 0 (VMAP0), 1997。<span data-elevation-copy="map-source"></span></p><div class="map-links"><a class="internal-link" data-view="methods" href="./?view=methods#methods-data">候補地の求め方</a><button type="button" class="text-button" id="go-elevation">標高の基準を変更</button></div></div>
       </div>
       <div id="after-map-metrics">
@@ -156,7 +157,12 @@
 <section id="compare" class="view compare-view" hidden>
     <div class="section-heading"><div><h1>候補面積と環境を比較</h1></div></div>
     <div class="comparison-add"><span id="compare-picker-label">比較する種</span>
-<details id="compare-picker" class="species-picker"><summary id="compare-choice" aria-labelledby="compare-picker-label compare-choice-text"><span id="compare-choice-text">種を選択</span><svg class="choice-chevron" aria-hidden="true"><use href="#chevron-down"></use></svg></summary><div class="picker-panel"><label class="sr-only" for="compare-search">比較する種を検索</label><input id="compare-search" type="search" placeholder="和名・学名で検索" autocomplete="off"><div id="compare-options"></div></div></details><button id="compare-add-button" class="primary-button">種を追加</button><span id="comparison-limit" class="muted">最大<span data-comparison-limit=""></span>種</span></div>
+<details id="compare-picker" class="species-picker"><summary id="compare-choice" aria-labelledby="compare-picker-label compare-choice-text"><span id="compare-choice-text">種を選択</span><svg class="choice-chevron" aria-hidden="true"><use href="#chevron-down"></use></svg></summary><div class="picker-panel"><label class="sr-only" for="compare-search">比較する種を検索</label><input id="compare-search" type="search" placeholder="和名・学名で検索" autocomplete="off"><div class="comparison-bulk">
+          <button type="button" class="text-button" id="compare-select-all">すべて選択</button>
+          <button type="button" class="text-button" id="compare-clear">すべて外す</button>
+        </div>
+        <p id="compare-progress" role="status" class="note"></p>
+        <div id="compare-options" role="group" aria-label="追加する種"></div></div></details><button id="compare-add-button" class="primary-button">種を追加</button><span id="comparison-limit" class="muted">最大<span data-comparison-limit=""></span>種</span></div>
 
 <details id="by-genus" class="genus-disclosure"><summary>属からまとめて選ぶ</summary><div class="genus-controls"><span id="compare-genus-label">属を選ぶ</span>
 <details id="compare-genus" class="species-picker genus-picker"><summary id="compare-genus-choice" aria-labelledby="compare-genus-label compare-genus-choice-text"><span id="compare-genus-choice-text">すべての属</span><svg class="choice-chevron" aria-hidden="true"><use href="#chevron-down"></use></svg></summary><div class="picker-panel" id="compare-genus-options"></div></details><button id="compare-current-genus" class="secondary-button">地図で選択中の種と同じ属</button><button id="compare-add-genus" class="primary-button" disabled="">属を追加</button></div></details>
@@ -187,9 +193,9 @@
 
 <article><h2 id="guide-habitat" tabindex="-1">2. 生息環境を選ぶ</h2><p>「環境から探す」を押し、「生息環境を選択」で環境名を検索してチェックします。<span id="group-guide" hidden>里山などの候補地を見るには、一覧の上で「高山帯・里山・建物など」を選びます。地図と面積は一覧ごとに計算します。</span>環境名の下に条件の概要が表示されます。環境名の右の「？」で計算条件と近似の限界を確認できます。<span data-elevation-copy="guide-example"></span></p><h3 data-elevation-copy="guide-distance-title">距離の条件</h3><p>「距離条件」は100m・250m・500mから選べます。各環境に表示される条件のうち、距離を必要とする項目に適用します。</p><p><span data-elevation-copy="guide">標高を使わない配信版では、高さの条件が必要な環境は検索のみです。</span></p><h3>複数の環境と計算の対象</h3><p>複数の環境にチェックすると、いずれかに合う場所を重複なく集計します。環境を選ぶと、検索結果と比較に追加できる種が絞られます。すでに比較に追加した種は一覧に残り、選んだ環境の登録がない種はその旨を表示します。実際の環境を別の条件で近似している場合は、その限界も表示します。</p><p>環境ごとの計算条件は「方法と出典」の一覧で確認できます。</p><p>ある生息環境だけの候補面積を見たいときは、その環境を一つ選びます。表示中の一覧で環境の絞り込みを解除するには、生息環境のリセットボタン<svg aria-hidden="true"><use href="#reset-icon"></use></svg>を押します。最後のチェックを外すと「環境未選択」になります。</p><h3>土地被覆を切り替える</h3><p>地図の下の「対象にする土地被覆」では、森林の種類や草地などを個別にオン・オフできます。例えば森林のうち常緑広葉樹林だけを残して候補を比べられます。距離・植生の条件は保たれ、変更は他の種の比較・保存にも共通で適用されます。土地被覆のリセットボタン<svg aria-hidden="true"><use href="#reset-icon"></use></svg>ですべての土地被覆を対象に戻せます。</p></article>
 
-<article><h2 id="guide-map" tabindex="-1">3. 地図を動かして結果を見る</h2><p>地図はドラッグで移動し、＋・－で拡大縮小します。拡大・縮小ボタンの下にある「候補範囲へ」<svg aria-hidden="true"><use href="#fit-icon"></use></svg>を押すと、候補地全体が画面に収まります。地名や道路は「淡色地図」で、色の意味や計算方法は「見方・出典」で確認できます。「地図の操作」から全国表示に戻ったり、候補の着色を切り替えたりできます。</p><p>「地図の操作」の「地図を広げる」で地図を大きく表示できます。元の大きさに戻すには、Escキーを押します。</p><p>区画をクリックすると、条件に合う画素の割合が分かります。地図を拡大すると、区画内の候補面積も確認できます。</p></article>
+<article><h2 id="guide-map" tabindex="-1">3. 地図を動かして結果を見る</h2><p>地図はドラッグで移動し、＋・－で拡大縮小します。拡大・縮小ボタンの下にある「候補範囲へ」<svg aria-hidden="true"><use href="#fit-icon"></use></svg>を押すと、候補地全体が画面に収まります。地名や道路は「淡色地図」で、色の意味や出典は凡例右端の「？」で確認できます。「地図の操作」から全国表示に戻ったり、候補の着色を切り替えたりできます。</p><p>「地図の操作」の「地図を広げる」で地図を大きく表示できます。元の大きさに戻すには、Escキーを押します。</p><p>区画をクリックすると、条件に合う画素の割合が分かります。地図を拡大すると、区画内の候補面積も確認できます。</p></article>
 
-<article><h2 id="guide-save" tabindex="-1">4. 種を比べる・結果を保存する</h2><p>種の横の「比較に追加」から最大<span data-comparison-limit=""></span>種を比較できます。「面積・環境を比較」でまだ種を追加していないときは、案内文の下から地図で選んだ種を追加できます。「比較する種」で1種ずつ、「属からまとめて選ぶ」で属ごとに追加できます。比較にも「地域・環境の条件」で選んだ条件が適用されます。</p><p>「データ出力」から土地被覆別・都道府県別のCSVを保存できます。GeoJSONには、地図の表示範囲と重なる候補区画を保存します。CSVとGeoJSONには、計算条件と出典も入ります。</p><button class="secondary-button" data-view="compare">面積・環境を比較</button></article>
+<article><h2 id="guide-save" tabindex="-1">4. 種を比べる・結果を保存する</h2><p>種の横の「比較に追加」から最大<span data-comparison-limit=""></span>種を比較できます。「面積・環境を比較」でまだ種を追加していないときは、案内文の下から地図で選んだ種を追加できます。「比較する種」で複数の種にチェックを入れ、「種を追加」を押します。検索語を変えてもチェックは残ります。「すべて選択」は検索結果をまとめて選び、「すべて外す」は追加前のチェックをすべて外します。「属からまとめて選ぶ」では属ごとに追加できます。比較にも「地域・環境の条件」で選んだ条件が適用されます。</p><p>「データ出力」から土地被覆別・都道府県別のCSVを保存できます。GeoJSONには、地図の表示範囲と重なる候補区画を保存します。CSVとGeoJSONには、計算条件と出典も入ります。</p><button class="secondary-button" data-view="compare">面積・環境を比較</button></article>
   </section>
 
 <section id="intro" class="view methods-view" hidden>

@@ -16,6 +16,15 @@ const checked=[];
 const firstQuery=Object.values(delivery.query?.groups||{})[0];
 const spatial=[delivery.summary,delivery.geography,delivery.prefectures?.['43'],delivery.queryOnly?null:manifest.overview,manifest.tiles[0],delivery.query?.metadata,delivery.query?.geography,delivery.query?.runs,firstQuery?.summary,firstQuery?.map,firstQuery?.index,firstQuery?.national,Object.values(delivery.query?.recorded||{})[0]].filter(Boolean).map(i=>'data/spatial/'+i.file);
 const names=[...APPLICATION_ASSETS.filter(n=>n!=='_headers'),'data/search.json.gz','data/taxonomy-crosswalk.json','data/spatial/delivery-manifest.json','data/spatial/manifest.json',...spatial,'slides/manifest.json','slides/page-01.png','slides/page-06.png','slides/page-20.png',...(delivery.queryOnly?['metadata.xml']:[])];
+const additional='data/spatial-additional/';
+if(fs.readFileSync(path.join(root,'index.html'),'utf8').includes('data-additional-habitats=')){
+  const extra=JSON.parse(fs.readFileSync(path.join(root,additional,'delivery-manifest.json')));
+  names.push(additional+'manifest.json',additional+'delivery-manifest.json');
+  for(const item of [extra.query.metadata,extra.query.geography]){
+    assert.equal(path.basename(item.file),item.file);
+    names.push(additional+item.file);
+  }
+}
 const required={'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY','cross-origin-opener-policy':'same-origin','cross-origin-resource-policy':'same-origin'};
 const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
 const csp=headers.match(/^\s+Content-Security-Policy: (.+)$/m)?.[1].trim();assert.ok(csp);
@@ -30,8 +39,8 @@ async function check(name){
   if(name===sharing.image)assert.match(response.headers.get('content-type')||'',/^image\/png(?:;|$)/);
   assert.equal(hash(bytes),hash(fs.readFileSync(path.join(root,name))),name+' deployment content');
   const cache=response.headers.get('cache-control')||'';
-  if(name.startsWith('data/spatial/')&&name.endsWith('.gz')){assert.match(cache,/max-age=31536000/);assert.match(cache,/immutable/);assert.doesNotMatch(cache,/max-age=0(?:,|$)/);}
-  if(name.includes('manifest.json')&&name.startsWith('data/spatial/'))assert.match(cache,/must-revalidate/);
+  if((name.startsWith('data/spatial/')||name.startsWith(additional))&&name.endsWith('.gz')){assert.match(cache,/max-age=31536000/);assert.match(cache,/immutable/);assert.doesNotMatch(cache,/max-age=0(?:,|$)/);}
+  if(name.includes('manifest.json')&&(name.startsWith('data/spatial/')||name.startsWith(additional)))assert.match(cache,/must-revalidate/);
   checked.push({file:name,bytes:bytes.length,cache});
 }
 for(let n=0;n<names.length;n+=4)await Promise.all(names.slice(n,n+4).map(check));

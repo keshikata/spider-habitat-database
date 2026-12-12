@@ -252,9 +252,10 @@
   <time datetime="2026-12-12">2026年12月12日</time><h2>種の検索と比較、データの保存画面を整理</h2>
   <ul>
     <li>種名や生息環境から探せます。和名・学名が検索語と一致する種を先に表示します。</li>
-    <li>地図で保存範囲の座標と区画数を確認できるようになりました。</li>
-    <li>地図で見ている種を比較画面から追加できます。属ごとにまとめて選ぶこともできます。</li>
-    <li>データ出力では、選択中の種と比較中の種を分けてCSVを選べます。</li>
+    <li>地図左上のボタンで候補地全体を表示できます。地図の見方と出典は凡例の「？」から確認できます。</li>
+    <li>比較する種を複数選べるようになりました。検索語を変えてもチェックは残ります。検索結果や属ごとにまとめて追加することもできます。</li>
+    <li>「データ出力」では、選択中の種と比較中の種を分けてCSVを選べます。GeoJSONの保存前に、地図で範囲の座標と区画数を確認できます。</li>
+    <li>ページ下部のサイトマップから各画面に移動できます。リンクにポインターを合わせたときや、見出しを開閉したときの表示をそろえました。</li>
   </ul>
 </article>
 <article id="elevation-update" hidden>
@@ -279,15 +280,15 @@
 
 <details class="site-map"><summary>サイトマップ</summary>
 <nav aria-label="サイトマップ"><ul>
-    <li><a class="internal-link" href="./?view=intro" data-view="intro">はじめに</a></li>
-    <li><a class="internal-link" href="./?view=guide" data-view="guide">使い方</a></li>
-    <li><a class="internal-link" href="./?view=explore" data-view="explore">地図で探す</a></li>
-    <li><a class="internal-link" href="./?view=compare" data-view="compare">面積・環境を比較</a></li>
-    <li><a class="internal-link" href="./?view=export" data-view="export">データ出力</a></li>
-    <li><a class="internal-link" href="./?view=methods" data-view="methods">方法と出典</a></li>
-    <li><a class="internal-link" href="./?view=updates" data-view="updates">更新履歴</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=intro" data-view="intro">はじめに</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=guide" data-view="guide">使い方</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=explore" data-view="explore">地図で探す</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=compare" data-view="compare">面積・環境を比較</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=export" data-view="export">データ出力</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=methods" data-view="methods">方法と出典</a></li>
+    <li><a class="internal-link" tabindex="0" href="./?view=updates" data-view="updates">更新履歴</a></li>
   </ul></nav></details>
-  <p id="footer-approval" hidden><a class="internal-link" href="./?view=methods#methods-sources" data-view="methods"><span id="footer-approval-label">標高データ</span><span id="footer-attribution"></span></a></p>
+  <p id="footer-approval" hidden><a class="internal-link" tabindex="0" href="./?view=methods#methods-sources" data-view="methods"><span id="footer-approval-label">標高データ</span><span id="footer-attribution"></span></a></p>
   <small class="copyright">© 2026 日本産クモ類 生息候補地データベース</small></footer><button id="back-to-top" class="back-to-top" type="button" aria-label="ページの先頭へ戻る" title="ページの先頭へ戻る" hidden><svg aria-hidden="true"><use href="#up-icon"></use></svg></button><div id="toast" class="toast" role="status" hidden></div><noscript><p>検索・地図・面積比較にはJavaScriptを有効にしてください。</p></noscript>
 
 

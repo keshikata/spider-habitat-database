@@ -194,36 +194,12 @@ function setupPageControls(){
   },{capture:true});
 
   const top=$('back-to-top');
-  const controls='button,select,input,summary,a[href],textarea,.metric,.bar-value,#elevation-range-note,#elevation-result,.map-legend,#range-bounds,#map-geojson-status,#footer-attribution';
-  const update=()=>{
-    top.hidden=window.scrollY<=0;
-    if(top.hidden||!top.getClientRects().length)return;
-    const {left,right,top:y,bottom}=top.getBoundingClientRect();
-    const center=[(left+right)/2,(y+bottom)/2];
-    const points=[center,[left+6,y+6],[right-6,y+6],[left+6,bottom-6],[right-6,bottom-6]];
-    const credits=document.querySelector('.leaflet-control-attribution')?.getBoundingClientRect();
-    const coversCredits=credits&&credits.left<right&&credits.right>left&&credits.top<bottom&&credits.bottom>y;
-    const overlaps=coversCredits||points.some(([x,y])=>document.elementsFromPoint(x,y).some(element=>{
-      const control=element.closest(controls);
-      return control&&control!==top;
-    }));
-    top.classList.toggle('overlaps-content',overlaps);
-  };
-  let frame=0;
-  const schedule=()=>{
-    if(frame)return;
-    frame=requestAnimationFrame(()=>{
-      frame=0;
-      update();
-    });
-  };
+  const update=()=>{top.hidden=window.scrollY<=0;};
   top.onclick=()=>{
     document.querySelector('.brand').focus({preventScroll:true});
     window.scrollTo({top:0,behavior:reducedMotion.matches?'instant':'smooth'});
   };
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('resize',schedule);
-  if('ResizeObserver' in window)new ResizeObserver(schedule).observe($('workspace'));
+  window.addEventListener('scroll',update,{passive:true});
   update();
 }
 
@@ -1088,7 +1064,6 @@ async function init(){
       });
     }
     $('export-csv').onclick=()=>withSpecies(comparison,downloadCompare);$('basemap').onchange=()=>{
-      $('map-hint').hidden=$('basemap').value!=='blank';
       map?.setBasemap($('basemap').value);
     };
     $('choose-export-area').onclick=()=>setView('explore',{push:true,range:true});

@@ -25,7 +25,7 @@ const bounds=(x,y,step)=>({x,y,west:100+x/80,east:100+(x+step)/80,south:y/120,no
 
 export function createHabitatMap(catalog, formatArea, unit, onViewportChange=()=>{}){
   const $=id=>document.getElementById(id),m=L.map('map',{zoomControl:false,preferCanvas:true,minZoom:4,maxZoom:14,zoomAnimation:false,trackResize:false}).setView([36.5,137.5],5);
-  L.control.zoom({zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(m);
+  const zoom=L.control.zoom({zoomInTitle:'地図を拡大',zoomOutTitle:'地図を縮小'}).addTo(m);
   const tile=L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'no-referrer',attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'});
   // Locally rendered place names give orientation without requesting background tiles.
   const places=[['北海道',43.2,142.5],['東北',39.4,140.8],['関東',36.3,139.5],['中部',36.2,137.4],['近畿',34.7,135.7],['中国',34.9,132.6],['四国',33.6,133.5],['九州',32.5,130.8],['沖縄',26.3,127.8]];
@@ -42,15 +42,20 @@ export function createHabitatMap(catalog, formatArea, unit, onViewportChange=()=
     redraw(){const size=m.getSize(),dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=size.x*dpr;this.canvas.height=size.y*dpr;this.canvas.style.width=size.x+'px';this.canvas.style.height=size.y+'px';L.DomUtil.setPosition(this.canvas,m.containerPointToLayerPoint([0,0]));const ctx=this.canvas.getContext('2d');ctx.scale(dpr,dpr);const b=m.getBounds(),xs=new Map(),ys=new Map();ctx.globalAlpha=.76;for(const c of this.cells){if(c.east<b.getWest()||c.west>b.getEast()||c.north<b.getSouth()||c.south>b.getNorth())continue;if(!xs.has(c.x)){const p=m.latLngToContainerPoint([b.getNorth(),c.west]),p2=m.latLngToContainerPoint([b.getNorth(),c.east]);xs.set(c.x,[p.x,p2.x-p.x]);}if(!ys.has(c.y)){const p=m.latLngToContainerPoint([c.north,b.getWest()]),p2=m.latLngToContainerPoint([c.south,b.getWest()]);ys.set(c.y,[p.y,p2.y-p.y]);}const[x,w]=xs.get(c.x),[y,h]=ys.get(c.y);ctx.fillStyle=c.ratio<.1?'#88cbd0':c.ratio<.3?'#3698ac':'#07576e';ctx.fillRect(x,y,Math.max(w,.65),Math.max(h,.65));}},
     onClick(e){if(this.canvas.hidden)return;const step=this.step||8,x=Math.floor((e.latlng.lng-100)*80/step)*step,y=Math.floor(e.latlng.lat*120/step)*step,c=this.hit.get(x+','+y);if(!c)return;const detail=step<=1?`該当面積 ${formatArea(c.matching*pixelArea((c.south+c.north)/2))} ${unit()}<br>`:'拡大すると詳細な区画を確認できます。<br>';L.popup().setLatLng(e.latlng).setContent(`<strong>${step===.25?'約250mの区画':step===1?'約1kmの区画':'広域の集計区画'}</strong><p>${c.prefs.map(p=>esc(catalog.prefectures[p-1])).join('・')}<br>${detail}区画内で条件に合う場所の割合 ${(c.ratio*100).toFixed(1)}%</p><small>区画内のどこに環境があるかは示していません。</small>`).openOn(m);}
   });
-  const layer=new Layer().addTo(m),scale=L.control.scale({imperial:false}).addTo(m);
-  new ResizeObserver(()=>{scale.getContainer().style.marginBottom=(Math.ceil(m.attributionControl.getContainer().getBoundingClientRect().height)+5)+'px';}).observe(m.attributionControl.getContainer());
+  const layer=new Layer().addTo(m);
+  m.attributionControl.setPosition('bottomleft');
+  L.control.scale({imperial:false}).addTo(m);
   let closeExpansion;
   {
     const panel=$('map-tools');
     panel.classList.add('map-actions');
     panel.replaceChildren();
     const add=(label,action,pressed,target=panel)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.title=label;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.onclick=()=>action(b);target.append(b);return b;};
-    add('候補範囲へ',()=>fit());
+    const frame=add('候補範囲へ',()=>fit(),undefined,zoom.getContainer());
+    frame.className='fit-candidates';
+    frame.setAttribute('aria-label',frame.title);
+    frame.innerHTML='<svg width="18" height="18" aria-hidden="true"><use href="#fit-icon"></use></svg>';
+    L.DomEvent.disableClickPropagation(frame);
     const menu=document.createElement('details'),trigger=document.createElement('summary'),options=document.createElement('div');
     trigger.textContent='地図の操作';
     menu.append(trigger,options);

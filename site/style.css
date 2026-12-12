@@ -259,7 +259,7 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 .condition-panel{position:relative;--condition-gutter:32px}
 .condition-panel>details>summary{padding-inline-end:calc(var(--condition-gutter) + var(--control-height) + 4px)}
 .condition-help{position:absolute;inset-inline-end:var(--condition-gutter);inset-block-start:10px}
-.advanced-panel>.condition-help{inset-block-start:1px}
+
 .condition-disclosure>summary,
 .condition-content :is(.scope-bar,.analysis-controls,.elevation-controls,.condition-feedback){padding-inline:var(--condition-gutter)}
 
@@ -326,7 +326,8 @@ details.is-animating{overflow:clip}
   :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary::before{transition:transform 200ms ease-in-out}
 }
 :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)[open]:not(.is-closing)>summary::before{transform:rotate(45deg)}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:hover{background:#e6eef5}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:hover{background:#eef6f5}
+:is(.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary{border-radius:8px}
 :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:focus-visible{outline-offset:-4px}
 .record-geography>summary{display:flex;align-items:center;gap:8px;min-height:44px}
 #record-area-detail{display:grid;gap:8px;margin:0 0 12px;padding:0 0 0 16px}
@@ -385,7 +386,9 @@ select:open{
 }
 #back-to-top::before{width:100%;height:100%}
 #back-to-top:active:not(:disabled)::before{box-shadow:inset 0 0 6px #132e4526}
-#back-to-top.overlaps-content{visibility:hidden;pointer-events:none}
+:root{scroll-padding-block-end:calc(var(--control-height) + max(24px,env(safe-area-inset-bottom)))}
+body:not(.map-is-expanded) #map .leaflet-bottom.leaflet-left{max-width:100%;padding-inline-end:calc(var(--control-height) + max(8px,env(safe-area-inset-right)))}
+#map .leaflet-bottom.leaflet-left .leaflet-control-attribution{max-width:min(650px,100%)}
 body.map-is-expanded #back-to-top{display:none}
 
 /* Search layout, shared controls and responsive views */
@@ -418,7 +421,8 @@ body{background:#f7f9f9;color:var(--ink)}
 .sidebar-bottom{display:none}
 .condition-panel{--condition-gutter:20px}
 .condition-disclosure{border:1px solid var(--line);background:white;border-radius:10px}
-.condition-disclosure>summary{border-radius:10px;min-height:54px;color:var(--ink);font-size:.9rem}
+.condition-panel>details>summary{border-radius:10px;min-height:54px;color:var(--ink);font-size:.9rem}
+.condition-content .advanced-conditions{border:0;border-radius:10px}
 #condition-summary{font-size:.83rem;color:var(--muted)}
 .condition-panel>.condition-help{top:6px;right:9px}
 .condition-content,.condition-content :is(.scope-bar,.analysis-controls,.elevation-controls,.condition-feedback,.advanced-conditions){background:white}
@@ -469,10 +473,16 @@ footer.site-footer{padding-inline-end:calc(max(16px,env(safe-area-inset-right)) 
     grid-template-rows:auto auto auto auto 1fr;max-width:1800px;margin:auto;
   }
   #workspace #explore:not([hidden]){display:contents}
-  .sidebar{grid-column:1;grid-row:1/6}
-  .search-results>.species-list{max-height:calc(100dvh - 280px);min-height:0}
+  .sidebar{grid-column:1;grid-row:1/6;position:sticky;top:0;align-self:start;height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+  .sidebar #search-entry{flex:none}
+  .search-results>.species-list{max-height:calc(100dvh - 180px);min-height:0}
+  @supports selector(details::details-content){
+    .sidebar .search-results[open],.sidebar .search-results[open]::details-content{display:flex;flex-direction:column;flex:1;min-height:0}
+    .sidebar .search-results>summary{flex:none}
+    .sidebar .search-results>.species-list{flex:1;max-height:none;padding-bottom:8px}
+  }
   .main-column{grid-column:2;grid-row:5;padding:18px var(--inset) 32px}
-  .condition-panel{grid-column:2;grid-row:1;margin:20px var(--inset) 0}
+  #workspace>.condition-panel{grid-column:2;grid-row:1;margin:20px var(--inset) 0}
   #landcover-adjustment,#elevation-preview-notice{grid-column:2}
   #workspace:not(:has(#explore:not([hidden])))>.condition-panel{max-width:1200px;margin-inline:auto;padding:0 24px}
   #workspace:not(:has(#explore:not([hidden])))>.condition-panel>.condition-help{right:34px}
@@ -494,7 +504,7 @@ footer.site-footer{padding-inline-end:calc(max(16px,env(safe-area-inset-right)) 
   .search-entry .search-box{flex:1;min-width:0}
   .condition-panel{--condition-gutter:16px}
   .condition-disclosure{border-width:0 0 1px;border-radius:0}
-  .condition-disclosure>summary{min-height:58px}
+  .condition-panel>details>summary{min-height:58px}
   #condition-summary{font-size:.75rem}
   .sidebar{border-right:0}
   .main-column{padding:18px 16px 24px}
@@ -628,7 +638,12 @@ body :is(main,footer) a.internal-link:any-link:is(:hover,:focus-visible){color:#
 .map-toolbar>div:first-child{margin-right:auto}
 .map-toolbar label,.map-hints{font-size:.75rem;color:var(--muted)}
 .map-hints{padding:6px 14px;background:var(--surface,#fff)}
-.map-hints:not(:has(>:not([hidden]))){display:none}
+#map .leaflet-control-zoom{--zoom-size:34px}
+#map .leaflet-control-zoom :is(a,.fit-candidates){box-sizing:border-box;width:var(--zoom-size)!important;height:var(--zoom-size)!important;line-height:var(--zoom-size)!important}
+#map .leaflet-control-zoom .fit-candidates{display:grid;place-items:center;padding:0;border:0;border-radius:0 0 6px 6px;color:var(--ink);background:white;box-shadow:none}
+#map .leaflet-control-zoom .fit-candidates:hover{background:#eaf2f8}
+#map .leaflet-control-zoom .fit-candidates:active{box-shadow:var(--press-shadow)}
+@media(max-width:800px),(pointer:coarse){#map .leaflet-control-zoom{--zoom-size:44px}}
 #map-tools{gap:6px;display:flex;width:auto;align-items:center}
 #map-tools summary,#map-tools button{box-sizing:border-box;min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 10px;color:var(--teal);font-weight:600;border:1px solid var(--line);background:white;border-radius:8px;box-shadow:none}
 #map-tools summary:hover,#map-tools button:hover{background:#e9f5f3}

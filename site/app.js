@@ -78,11 +78,11 @@ function updateDatasetLink(params){
   const target=new URLSearchParams(params);
   for(const key of ['dataset','habitat','model','lowlandMax','mountainMin'])target.delete(key);
   if(!spatial.profile.independentContext)target.set('dataset','additional');
-  for(const link of document.querySelectorAll('.dataset-link'))link.href='?'+target+(view==='explore'&&link.id==='additional-habitat-link'?'#choose-habitat':'');
-  for(const node of document.querySelectorAll('.dataset-warning'))node.hidden=!params.has('habitat')&&!params.has('lowlandMax');
+  for(const link of document.querySelectorAll('.dataset-link'))link.href='?'+target+(link.id==='additional-habitat-link'?'#choose-habitat':'#rule-audit');
+
 
 }
-const allHabitatsLabel=()=>spatial?.profile.independentContext?'高山帯・里山などの'+allHabitats.length+'環境':'すべての生息環境';
+const allHabitatsLabel=()=>spatial?.profile.independentContext?'高山帯・里山・建物など':'すべての生息環境';
 function selectedHabitatNames(){return allHabitats.filter(rule=>habitatFilter?.includes(rule.id)).map(rule=>rule.label);}
 function renderConditionSummary(){
   const region=targetRegion();
@@ -137,7 +137,7 @@ function arrangeExplore(){
 function animateDisclosures(){
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new WeakMap();
-  const selectors='.condition-disclosure,.advanced-conditions,.section-toc,.search-results,.record-geography,.comparison-details,.comparison-species,.site-map';
+  const selectors='.condition-disclosure,.advanced-conditions,.section-toc,.search-results,.record-geography,.comparison-details,.comparison-species,.genus-disclosure,.site-map';
   document.addEventListener('click',event=>{
     const summary=event.target.closest('summary'),disclosure=summary?.parentElement;
     if(event.defaultPrevented||!disclosure?.matches(selectors)||!disclosure.animate)return;
@@ -564,8 +564,8 @@ function renderSelected(){
 function updateCompareButton(){const included=comparison.includes(selected.id);$('add-compare').textContent=included?'比較から外す':'比較に追加';$('add-compare').setAttribute('aria-pressed',String(included));$('compare-count').textContent=comparison.length;$('compare-count').hidden=!comparison.length;$('view-comparison').hidden=!included;}
 function landcoverNote(){return state.excludedClasses.length?'土地被覆から除外：'+state.excludedClasses.map(c=>catalog.classes[c]).join('・'):'';}
 function renderLandcoverNotice(){
-  $('landcover-adjustment').hidden=!state.excludedClasses.length||!analysisViews.includes(view);
-  $('landcover-adjustment-text').textContent=landcoverNote()+'。比較・出力にも適用中。';
+  $('landcover-adjustment').hidden=!state.excludedClasses.length||view==='explore'||!analysisViews.includes(view);
+  $('landcover-adjustment-text').textContent=landcoverNote();
 }
 function applyLandcoverFilter(excluded,focusClass){
   state.excludedClasses=excludedClasses(excluded);geoController?.abort();map?.closePopup();withSpecies([],()=>{renderSelected();renderCompare();renderExportScope();renderMap();saveURL();if(focusClass)$('rule-tags').querySelector(`[data-cover="${focusClass}"]`)?.focus({preventScroll:true});});
@@ -595,17 +595,22 @@ function applyElevationThresholds(value){
 }
 function initAdditionalHabitats(releaseDate){
   if(!releaseDate)return;
-  const active=spatial.profile.independentContext;
-  $('additional-habitat-link').textContent=active?'標高版に切り替える':'高山帯・里山などの21環境に切り替える';
+  const active=Boolean(spatial.profile.independentContext);
   $('elevation-update').hidden=false;
   const date=$('elevation-update-date');
   date.dateTime=releaseDate;
   const [year,month,day]=releaseDate.split('-').map(Number);
   date.textContent=year+'年'+month+'月'+day+'日';
-  $('additional-habitat-switch').hidden=false;
-  for(const el of document.querySelectorAll('.dataset-name'))el.textContent=active?'高山帯・里山などの21環境':'標高版';
-  $('audit-switch').textContent=$('additional-habitat-link').textContent;
-  $('additional-habitat-update').textContent='高山帯・里山・建物など21環境の候補面積と地図に対応しました。'+(active?'現在はこの21環境を選択しています。':'「地域・環境の条件」で「高山帯・里山などの21環境に切り替える」を選びます。');
+  const groups=['森林・草地など','高山帯・里山・建物など'];
+  for(const group of document.querySelectorAll('.habitat-groups')){
+    const current=group.querySelector('.dataset-name'),other=group.querySelector('.dataset-link');
+    current.textContent=groups[Number(active)];
+    other.textContent=groups[Number(!active)];
+    if(active)group.prepend(other);
+    group.hidden=false;
+  }
+  $('group-guide').hidden=false;
+  if(active)document.querySelector('#habitat-picker > .note').textContent='この一覧では標高を使いません。環境ごとの条件は「？」で確認できます。';
   $('additional-habitat-update').hidden=false;
   $('habitat-context-method').hidden=false;
   $('toc-habitat-context').hidden=false;
@@ -620,7 +625,7 @@ function initAdditionalHabitats(releaseDate){
     comparison:'土地被覆、水域からの距離、植生図、建物分布を組み合わせる。',
     exports:'欧州委員会JRCの建物分布に基づく情報はCC BY 4.0です。建物がある場所の候補面積を記録します。',
     'source-title':'標高',
-    source:'標高データは標高版の計算と発表資料に使用しています。',
+    source:'標高データは「森林・草地など」の標高条件と発表資料に使用しています。',
     'source-procedure':'に従って利用します。',
   }))for(const node of document.querySelectorAll('[data-elevation-copy="'+key+'"]'))node.textContent=text;
   $('footer-approval-label').textContent='発表資料の標高データ';
@@ -1023,14 +1028,12 @@ async function init(){
       renderHabitatPicker();
       habitatChoice.setAttribute('aria-expanded','true');
     };
-    if(chooseAfterSwitch&&initialView==='explore'){
+    if(chooseAfterSwitch&&analysisViews.includes(initialView)){
       $('condition-controls').open=true;
-      $('habitat-dialog-title').textContent=spatial.profile.independentContext?'21環境から選択':'標高版の生息環境を選択';
       habitatChoice.click();
     }
     $('habitat-close').onclick=()=>habitatDialog.close();
     habitatDialog.addEventListener('close',()=>{
-      $('habitat-dialog-title').textContent='生息環境を選択';
       habitatChoice.setAttribute('aria-expanded','false');
       habitatChoice.focus();
       if(view==='explore'&&(pendingHabitatFilter?.ids||habitatFilter)){

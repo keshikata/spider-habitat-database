@@ -208,7 +208,7 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 #comparison-desktop col:nth-child(4){width:34%}
 #comparison-desktop col:nth-child(5){width:18%}
 #comparison-desktop :is(th,td){padding-inline:14px;overflow-wrap:anywhere}
-#comparison-desktop tbody :is(th,td){vertical-align:top}
+#comparison-desktop tbody :is(th,td){vertical-align:middle}
 #comparison-desktop th[scope=col]:nth-child(3){white-space:nowrap}
 #comparison-desktop :is(th[scope=col],td):is(:nth-child(2),:nth-child(3)){text-align:right;font-variant-numeric:tabular-nums}
 .comparison-mobile{margin-top:24px}
@@ -316,18 +316,18 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 .selected-habitats{display:flex;gap:4px 12px;flex-wrap:wrap}.selected-habitats strong{font-weight:600;color:var(--ink)}
 
 details.is-animating{overflow:clip}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)>summary{list-style:none}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)>summary::-webkit-details-marker{display:none}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)>summary::before{
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary{list-style:none}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary::-webkit-details-marker{display:none}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary::before{
   content:'';display:block;flex:none;width:.45em;height:.45em;margin-inline:2px;
   border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)
 }
 @media(prefers-reduced-motion:no-preference){
-  :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)>summary::before{transition:transform 200ms ease-in-out}
+  :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary::before{transition:transform 200ms ease-in-out}
 }
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)[open]:not(.is-closing)>summary::before{transform:rotate(45deg)}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)>summary:hover{background:#e6eef5}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.site-map)>summary:focus-visible{outline-offset:-4px}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)[open]:not(.is-closing)>summary::before{transform:rotate(45deg)}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:hover{background:#e6eef5}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:focus-visible{outline-offset:-4px}
 .record-geography>summary{display:flex;align-items:center;gap:8px;min-height:44px}
 #record-area-detail{display:grid;gap:8px;margin:0 0 12px;padding:0 0 0 16px}
 #record-area-detail dt{font-weight:600;color:var(--ink)}
@@ -337,8 +337,6 @@ details.is-animating{overflow:clip}
 .elevation-controls .heading-with-help{grid-column:1/-1;min-height:44px}
 .elevation-controls .reset-button{justify-self:end;align-self:end}
 .evidence .reset-button{margin-left:auto}
-.reset-button{border:1px solid #9eb1c0;background:#fff}
-.reset-button::before{width:100%;height:100%}
 .presentation-caption{padding:12px 16px;border-top:1px solid var(--line)}
 .presentation-caption p{margin:0}
 .presentation-caption #slide-rights-note{margin-top:8px;min-block-size:2lh}
@@ -400,7 +398,6 @@ body.map-is-expanded #back-to-top{display:none}
 body{background:#f7f9f9;color:var(--ink)}
 .header{background:white;color:var(--ink);border-bottom:1px solid var(--line);padding:0 2.1vw;height:auto;min-height:68px;gap:16px}
 .brand{font-size:clamp(1rem,1.38vw,1.32rem);gap:11px;letter-spacing:.005em;white-space:nowrap}
-.brand svg{color:var(--teal);flex:none}
 .header .navigation{padding:0;border:0;gap:2px;height:68px}
 .header .nav-button{font-size:.875rem;font-weight:550;padding:0 clamp(9px,1.05vw,19px);color:#445354}
 .header .nav-button.active{color:var(--teal);font-weight:700}
@@ -426,7 +423,6 @@ body{background:#f7f9f9;color:var(--ink)}
 .condition-panel>.condition-help{top:6px;right:9px}
 .condition-content,.condition-content :is(.scope-bar,.analysis-controls,.elevation-controls,.condition-feedback,.advanced-conditions){background:white}
 .condition-content{border-radius:0 0 10px 10px}
-#additional-habitat-switch{font-size:.85rem}
 .secondary-button,.small-button,.control select,.analysis-controls select,.habitat-choice,.species-picker>summary,select,input:not([type="checkbox"]){border-color:#bdcbcb;border-radius:8px;color:var(--ink)}
 .secondary-button:hover:enabled,.small-button:hover:enabled{background:#eef7f5;border-color:var(--teal)}
 #add-compare{color:var(--teal);border-color:#76aaa5;background:white;font-weight:600}
@@ -465,7 +461,7 @@ body{background:#f7f9f9;color:var(--ink)}
 .methods-view .lead{color:#405354}
 .notice,.section-toc,.comparison-note{background:#edf4f3;color:#2f4948}
 th,.table-scroll thead th{background:#edf3f2}
-footer{background:#eef3f2;border-top:1px solid var(--line)}
+footer.site-footer{padding-inline-end:calc(max(16px,env(safe-area-inset-right)) + var(--control-height) + 12px);background:#eef3f2;border-top:1px solid var(--line)}
 @media(min-width:801px){
   #workspace{--inset:clamp(20px,2.3vw,42px)}
   #workspace:has(#explore:not([hidden])){
@@ -492,7 +488,6 @@ footer{background:#eef3f2;border-top:1px solid var(--line)}
   .header{padding:0 14px}
   .header .navigation{display:grid;height:auto;overflow:visible;gap:0}
   .header .nav-button{padding:0 2px;white-space:normal;font-size:13px;line-height:1.35}
-  .brand svg{width:25px;height:28px}
   .header .brand{font-size:clamp(.82rem,4.2vw,1.08rem);gap:7px;white-space:normal}
   .search-entry{padding:14px 16px 8px;display:flex;gap:12px;align-items:center}
   .search-entry h1{font-size:.9rem;flex:none}
@@ -533,9 +528,9 @@ body .map-area .leaflet-control :is(button,summary),body .map-area .leaflet-bar{
 #species-list .species-item{position:relative;text-align:left;padding-bottom:12px}
 #species-list .species-item small{display:block;padding-right:73px}
 .row-action{position:absolute;bottom:11px;right:10px;color:var(--teal);font:600 12px/1.6 var(--font)}
-#additional-habitat-switch,#audit-context{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;font-size:.875rem;color:var(--ink);background:var(--surface);padding:12px var(--condition-gutter,16px);margin:0}
-#additional-habitat-switch[hidden],.dataset-warning[hidden]{display:none}
-#additional-habitat-switch .dataset-link,#audit-context .dataset-link{color:var(--teal)}
+.habitat-groups:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:12px;font-size:.875rem}
+.habitat-groups .dataset-name{border-bottom:2px solid var(--teal)}
+.habitat-groups .dataset-link{display:inline-flex;align-items:center;min-height:36px}
 .dataset-warning{flex-basis:100%;font-size:.8125rem;color:var(--muted)}
 #rule-audit #audit-context{margin:14px 0}
 #guide p svg{height:1em;width:1em;vertical-align:-.1em;margin-inline:4px;fill:none;stroke:currentColor}
@@ -613,9 +608,6 @@ body #habitat-picker .habitat-option input:checked{accent-color:var(--teal)}
 #compare #compare-picker .picker-panel{max-height:min(350px,55dvh);overflow-y:auto}
 #compare-genus-options{max-height:min(300px,55dvh)}
 #by-genus>summary{display:flex;align-items:center;gap:10px;list-style:none}
-#by-genus>summary::-webkit-details-marker{display:none}
-#by-genus>summary::before{content:"";display:block;flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 3px}
-#by-genus[open]>summary::before{transform:rotate(45deg)}
 #compare .picker-panel button{background:white;text-align:left}
 #compare .picker-panel button:is(:hover,:focus-visible){background:#edf6f4}
 
@@ -646,6 +638,10 @@ body :is(main,footer) a.internal-link:any-link:is(:hover,:focus-visible){color:#
 #map-tools summary:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 8px}
 #map-tools details[open] summary:after{transform:rotate(225deg);margin-top:3px}
 .map-toolbar .map-info{display:inline-flex;gap:4px;width:auto;min-width:max-content;font-size:.8125rem;align-items:center;padding:0 4px;border-radius:6px}
+.map-toolbar .map-info::before{content:none}
+.map-toolbar .map-info:hover:not(:disabled){background:#e4f3f0}
+.map-toolbar .map-info:active:not(:disabled){background:#cee8e4}
+.map-toolbar .map-info:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .map-toolbar .map-info svg{width:1rem;height:1rem}
 .map-legend-scale>span:first-child{white-space:normal}
 .map-legend{flex-wrap:wrap;gap:4px}

@@ -28,7 +28,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:620px){
   .site-footer{grid-template-columns:minmax(0,1fr);padding-inline:16px}
   .copyright{grid-column:1}
-}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);line-height:1.55;pointer-events:none;padding:14px 22px;background:var(--navy);color:#fff;border-radius:6px;z-index:2000;font-size:.875rem;max-width:90vw;box-shadow:0 4px 20px #162e4325}
+}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);line-height:1.55;pointer-events:none;padding:14px 22px;background:var(--navy);color:#fff;border-radius:6px;z-index:2000;font-size:.875rem;max-width:90vw;box-shadow:var(--panel-shadow)}
 @media(min-width:1600px){#map{height:520px}.species-list{max-height:640px}.main-column{padding-left:40px;padding-right:40px}}
 @media(max-width:1100px){.explore{grid-template-columns:260px minmax(0,1fr)}.header,.navigation{padding-left:24px;padding-right:24px}.main-column{padding:24px 20px}.metric{padding:15px 13px}.metric strong{font-size:1.5rem}.metric small{font-size:.6875rem}.scope-bar{gap:12px;padding-left:24px;padding-right:24px}.data-vintage{display:none}.bar-row{grid-template-columns:165px 1fr 125px;gap:14px}.map-toolbar span{display:none}}
 @media(max-width:800px){.header{height:auto;min-height:85px;padding:18px 20px}.brand{font-size:1.05rem;gap:10px}.brand-icon{font-size:2.4rem}.edition{font-size:.6875rem}.edition span{display:none}.navigation{padding:0 8px;gap:0;height:54px}.nav-button{flex:1;padding:0 8px;font-size:.8125rem}.scope-bar{padding:18px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.control{min-width:0}.scope-control{min-width:0}.unit-control{margin:0;min-width:0}.control select{width:100%;font-size:.8125rem}.explore{display:block}.sidebar{padding:20px 16px;border-right:0;border-bottom:1px solid var(--line)}.sidebar-heading{max-width:none}.species-list{display:flex;overflow-x:auto;overflow-y:hidden;max-height:150px;margin:0;padding:0 0 5px;gap:8px}.species-item{flex:0 0 195px;background:#f4f7f9;border-color:var(--line);padding:12px}.sidebar-bottom{display:none}.search-count{margin:8px 0}.sidebar h1{font-size:1.05rem;margin-bottom:12px}.check-label{margin:10px 0 5px}.main-column{padding:23px 16px}.species-heading h2{font-size:1.5rem}.species-heading{gap:8px}.species-heading .secondary-button{font-size:.75rem;padding:9px}.metrics{grid-template-columns:1.1fr 1fr}.metric-primary{grid-column:1/-1;border-bottom:1px solid var(--line)!important;display:grid;grid-template-columns:1fr auto;align-items:center}.metric-primary>span{grid-column:1}.metric-primary strong{grid-column:2;grid-row:1/3;font-size:1.9rem}.metric-primary small{grid-column:1}.metric:nth-child(2){border:0}.metric strong{font-size:1.3rem}.metric small{font-size:.6875rem}.map-toolbar{padding:0 10px}.map-toolbar>div{gap:6px}#map{height:400px}.map-legend{gap:5px;padding:10px;font-size:.625rem}.evidence{padding:18px}.compare-view{padding:28px 16px}.compare-view .section-heading{align-items:flex-start;flex-direction:column;gap:14px}.compare-view h1{font-size:1.4rem}.comparison-add{gap:8px}.comparison-add label{width:100%}.comparison-add select{min-width:0;flex:1}.comparison-chart{padding:20px 16px}.bar-row{grid-template-columns:1fr 110px;gap:10px;margin-bottom:24px}.bar-name{grid-column:1}.bar-track{grid-column:1/-1;grid-row:2;height:20px}.bar-value{grid-column:2;grid-row:1}.methods-view{padding:32px 20px}.methods-view h1{font-size:1.7rem}.method-flow{display:grid;grid-template-columns:1fr 1fr;gap:25px}.method-flow>b{display:none}.sources{grid-template-columns:1fr;gap:8px}.sources dd{margin-bottom:16px}}
@@ -46,7 +46,7 @@ html{scrollbar-gutter:stable}
 .catalog-count{font-size:.75rem;margin:0 0 15px}.sidebar-heading h1{margin-bottom:8px}#habitat-filter-control{margin-top:14px}#habitat-filter{width:100%;min-width:0}
 .record-geography{border:0;padding:0;margin:0 0 18px}.record-geography summary{font-weight:400;line-height:1.7}.record-geography p{margin:10px 0}
 .habitat-selection{min-width:0;border:1px solid var(--line);border-radius:6px;background:#fff;padding:16px;margin:0 0 22px}.habitat-selection legend{font-size:.875rem;font-weight:700}.habitat-option{display:flex;gap:10px;align-items:start;padding:8px 0;line-height:1.6}.habitat-option input{min-height:0;margin-top:5px;accent-color:var(--blue)}.habitat-option strong{font-size:.8125rem;font-weight:600}.habitat-option small{display:block;color:var(--muted);font-size:.75rem}.habitat-selection .note{margin-top:8px}
-.species-picker{flex:0 1 380px;min-width:0}.species-picker[open]{border:0;padding:0}.picker-panel{position:absolute;top:calc(100% + 6px);left:0;width:100%;min-width:260px;max-width:calc(100vw - 40px);padding:12px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 25px #162e4326;z-index:800}.picker-panel input{margin:0 0 10px}.genus-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 22px}.genus-controls label{font-size:.8125rem}.genus-controls select{min-width:180px}#comparison-scope{border-left:0}.methods-view>.lead{max-width:none;font-size:1rem}
+.species-picker{flex:0 1 380px;min-width:0}.species-picker[open]{border:0;padding:0}.picker-panel{position:absolute;top:calc(100% + 6px);left:0;width:100%;min-width:260px;max-width:calc(100vw - 40px);padding:12px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:var(--panel-shadow);z-index:800}.picker-panel input{margin:0 0 10px}.genus-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 22px}.genus-controls label{font-size:.8125rem}.genus-controls select{min-width:180px}#comparison-scope{border-left:0}.methods-view>.lead{max-width:none;font-size:1rem}
 @media(max-width:800px){.species-picker{flex:1 1 220px}.genus-controls{align-items:stretch}.genus-controls label{width:100%}.genus-controls select{flex:1}.record-geography summary{font-size:.75rem}.habitat-option{padding:10px 0}.picker-panel{min-width:0}}
 
 #taxonomy-note em{font-family:"Times New Roman",serif}.search-box:focus-within{outline:3px solid var(--focus);outline-offset:4px}.search-box input:focus-visible{outline:none}
@@ -54,7 +54,7 @@ html{scrollbar-gutter:stable}
 #slide-page{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .presentation-controls button{white-space:normal;height:100%}
 @media(max-width:800px){.habitat-control{min-width:0;max-width:none}.calculation-settings{justify-self:start}.calculation-settings>.control{position:static;margin-top:10px}.presentation-controls{gap:10px;padding:12px}.presentation-controls button{white-space:normal;font-size:.75rem}}
-.map-actions{display:grid;gap:5px}.map-actions button{border:1px solid #9eb1c0;background:#fff;border-radius:4px;padding:8px 10px;font-size:.75rem;box-shadow:0 1px 4px #162e4322}.map-actions button:hover{background:#eaf2f8}.map-expanded{position:fixed;inset:16px;z-index:1800;display:flex;flex-direction:column}.map-expanded #map{height:auto;flex:1;min-height:0}.map-expanded .map-legend{background:#fff}.map-expanded .map-toolbar{flex-shrink:0}@media(max-width:800px){.map-expanded{inset:6px}}
+.map-actions{display:grid;gap:5px}.map-actions button{border:1px solid #9eb1c0;background:#fff;border-radius:4px;padding:8px 10px;font-size:.75rem;box-shadow:var(--control-shadow)}.map-actions button:hover{background:#eaf2f8}.map-expanded{position:fixed;inset:16px;z-index:1800;display:flex;flex-direction:column}.map-expanded #map{height:auto;flex:1;min-height:0}.map-expanded .map-legend{background:#fff}.map-expanded .map-toolbar{flex-shrink:0}@media(max-width:800px){.map-expanded{inset:6px}}
 
 /* Keep the environment and distance controls on one aligned row. */
 .analysis-controls{display:grid;grid-template-columns:minmax(280px,1fr) 145px;align-items:end;gap:16px;padding:18px 32px}.analysis-controls .control,.habitat-control{min-width:0;max-width:none;width:100%}.analysis-controls .control-label,.analysis-controls .control label{line-height:20px;font-size:.75rem}.analysis-controls select,.analysis-controls .species-picker>summary{min-height:44px;height:44px;font-size:.875rem;line-height:22px;padding:10px 12px}
@@ -67,15 +67,18 @@ html{scrollbar-gutter:stable}
 #compare-picker-label,#compare-genus-label{font-size:.875rem;line-height:22px}
 
 /* Shared control states: pointer, keyboard, selected and disabled. */
-:root{--focus:#0969da;--control-height:44px;--compact-height:34px;--radius:5px;--press-shadow:inset 0 2px 3px #132e4526}
+:root{--focus:#0969da;--control-height:44px;--compact-height:34px;--radius:5px;--press-shadow:inset 0 1px 3px #102c291a;
+  --control-shadow:0 1px 2px #102c2910,0 3px 8px #102c290a;
+  --panel-shadow:0 2px 5px #102c290a,0 10px 28px #102c2917;
+  --hover-surface:#eef5f4}
 .brand{font-weight:800}.taxon-family{font-family:"Times New Roman",Times,serif;font-style:normal;letter-spacing:0;font-size:1.08em}
 input:not([type="checkbox"]),select{min-height:var(--control-height)}
 button,select,input,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button,select,input,.search-box,.species-picker>summary,.habitat-option,.leaflet-control-zoom a{transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease,transform 90ms ease}
 .primary-button,.secondary-button{min-height:var(--control-height);line-height:22px;border:1px solid transparent;padding:10px 15px;border-radius:var(--radius)}
-.secondary-button,.small-button{border-color:#9eb1c0}.primary-button:hover:not(:disabled){background:#10578e;box-shadow:0 2px 5px #132e4525}
+.secondary-button,.small-button{border-color:#9eb1c0}.primary-button:hover:not(:disabled){background:#10578e;box-shadow:var(--control-shadow)}
 button:active:not(:disabled),.leaflet-control-zoom a:active:not(.leaflet-disabled){transform:translateY(1px);box-shadow:var(--press-shadow)}
-.nav-button:active:not(:disabled),.species-item:active:not(:disabled){transform:none;background:#dceaf5}
+.nav-button:active:not(:disabled),.species-item:active:not(:disabled){transform:none;background:#e1eeeb;box-shadow:none}
 button:disabled,select:disabled{cursor:not-allowed;box-shadow:none;transform:none}
 input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus);outline-offset:2px}
 .search-box:focus-within{border-color:var(--focus);outline:2px solid var(--focus);outline-offset:2px}
@@ -135,7 +138,7 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 :is(.help-button,.reset-button,.help-close,.back-to-top):focus-visible::before{outline:2px solid var(--focus);outline-offset:1px}
 @media(forced-colors:active){
   :is(.help-button,.reset-button,.help-close,.back-to-top):focus-visible::before{outline-color:Highlight}
-}.comparison-help{font-size:.8125rem;color:var(--muted)}.comparison-help{margin-top:12px}.help-panel{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:20px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 12px 48px #132e4533;overflow:auto;font-size:.875rem;line-height:1.8}.help-panel::backdrop{background:#132e451f}.help-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.help-heading h3{font-size:1rem;margin:0}.help-close{font-size:inherit}.help-panel p:last-child{margin-bottom:0}@media(max-width:600px){.help-panel{padding:16px}.heading-with-help{flex-wrap:wrap;gap:0}}
+}.comparison-help{font-size:.8125rem;color:var(--muted)}.comparison-help{margin-top:12px}.help-panel{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:20px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);box-shadow:var(--panel-shadow);overflow:auto;font-size:.875rem;line-height:1.8}.help-panel::backdrop{background:#132e451f}.help-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.help-heading h3{font-size:1rem;margin:0}.help-close{font-size:inherit}.help-panel p:last-child{margin-bottom:0}@media(max-width:600px){.help-panel{padding:16px}.heading-with-help{flex-wrap:wrap;gap:0}}
 .evidence>.section-heading{flex-wrap:wrap;gap:12px}.evidence .text-button{min-height:44px}.landcover-notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:12px 32px;border-bottom:1px solid var(--line);background:#fff9e9;font-size:.875rem}.landcover-notice span{flex:1 1 280px}.landcover-notice button{min-height:44px}.landcover-notice[hidden]{display:none}@media(max-width:600px){.landcover-notice{padding:12px 16px}.landcover-toggle{font-size:.8125rem;max-width:100%;text-align:left}}
 
 /* Search comes first; detailed scientific settings remain available on demand. */
@@ -186,7 +189,7 @@ input:focus,select:focus{border-color:var(--focus);outline:2px solid var(--focus
 .choice-chevron{flex:none;width:.75rem;height:.75rem;pointer-events:none}
 :is(#habitat-choice[aria-expanded="true"],.species-picker[open]>summary) .choice-chevron{transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){.choice-chevron{transition:transform 200ms ease-in-out}}
-.habitat-picker{box-sizing:border-box;width:min(650px,calc(100vw - 32px));max-height:calc(100dvh - 48px);margin:auto;padding:18px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);box-shadow:0 8px 30px #18374926;overscroll-behavior:contain}
+.habitat-picker{box-sizing:border-box;width:min(650px,calc(100vw - 32px));max-height:calc(100dvh - 48px);margin:auto;padding:18px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);box-shadow:var(--panel-shadow);overscroll-behavior:contain}
 .habitat-picker::backdrop{background:#132e444d}
 .habitat-picker .help-heading{justify-content:space-between;margin-bottom:8px}
 .habitat-picker h2{margin:0;font-size:1rem}
@@ -326,7 +329,7 @@ details.is-animating{overflow:clip}
   :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary::before{transition:transform 200ms ease-in-out}
 }
 :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)[open]:not(.is-closing)>summary::before{transform:rotate(45deg)}
-:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:hover{background:#eef6f5}
+:is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:hover{background:var(--hover-surface)}
 :is(.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary{border-radius:8px}
 :is(.condition-disclosure,.advanced-conditions,.search-results,.record-geography,.section-toc,.comparison-details,.comparison-species,.genus-disclosure,.site-map)>summary:focus-visible{outline-offset:-4px}
 .record-geography>summary{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -382,10 +385,10 @@ select:open{
 #back-to-top{
   position:fixed;z-index:1100;inset-inline-end:max(16px,env(safe-area-inset-right));
   inset-block-end:max(16px,env(safe-area-inset-bottom));background:#fff;border:1px solid #9eb1c0;
-  box-shadow:0 0 8px #132e4529;
+  box-shadow:var(--control-shadow);
 }
 #back-to-top::before{width:100%;height:100%}
-#back-to-top:active:not(:disabled)::before{box-shadow:inset 0 0 6px #132e4526}
+#back-to-top:active:not(:disabled)::before{box-shadow:var(--press-shadow)}
 :root{scroll-padding-block-end:calc(var(--control-height) + max(24px,env(safe-area-inset-bottom)))}
 body:not(.map-is-expanded) #map .leaflet-bottom.leaflet-left{max-width:100%;padding-inline-end:calc(var(--control-height) + max(8px,env(safe-area-inset-right)))}
 #map .leaflet-bottom.leaflet-left .leaflet-control-attribution{max-width:min(650px,100%)}
@@ -404,7 +407,13 @@ body{background:#f7f9f9;color:var(--ink)}
 .header .navigation{padding:0;border:0;gap:2px;height:68px}
 .header .nav-button{font-size:.875rem;font-weight:550;padding:0 clamp(9px,1.05vw,19px);color:#445354}
 .header .nav-button.active{color:var(--teal);font-weight:700}
-.header .nav-button:hover,.species-item:hover,summary:hover{background:#eef6f5}
+.species-item:hover,summary:hover{background:var(--hover-surface)}
+.header .nav-button{position:relative;isolation:isolate}
+.header .nav-button:is(:hover,:active){background:transparent}
+.header .nav-button::before{content:"";position:absolute;inset:5px 2px 3px;z-index:-1;border-radius:10px;pointer-events:none;transition:background-color 160ms ease}
+@media(hover:hover){.header .nav-button:hover::before{background:var(--hover-surface)}}
+.header .nav-button.active::before{background:#e9f4f1}
+.header .nav-button:active::before{background:#d9ebe7}
 .nav-indicator{height:2px}
 #compare-count{background:#e0f1ef;color:var(--teal)}
 .search-entry{border:0;padding:24px 18px 12px}
@@ -456,7 +465,7 @@ body{background:#f7f9f9;color:var(--ink)}
 .map-toolbar{height:auto;min-height:48px;padding:6px 14px}
 .map-toolbar strong{font-size:.875rem}
 #map{background:#e6eff1}
-.map-area .leaflet-bar,.map-area .leaflet-control button,.map-area .leaflet-control summary{box-shadow:0 1px 4px #18353315;border-color:#b7c8c9;border-radius:8px}
+.map-area .leaflet-bar,.map-area .leaflet-control button,.map-area .leaflet-control summary{box-shadow:var(--control-shadow);border-color:#b7c8c9;border-radius:8px}
 .evidence{padding:16px 18px}
 .methods-view{max-width:940px}
 .methods-view h1,.compare-view h1{letter-spacing:-.02em;font-weight:650}
@@ -545,10 +554,12 @@ body .map-area .leaflet-control :is(button,summary),body .map-area .leaflet-bar{
 #rule-audit #audit-context{margin:14px 0}
 #guide p svg{height:1em;width:1em;vertical-align:-.1em;margin-inline:4px;fill:none;stroke:currentColor}
 #compare .section-heading{margin-bottom:8px}
-#use-map-species{margin-bottom:8px}
-#by-genus{margin:12px 0;border-block:1px solid var(--line);padding:0}
-#by-genus>summary{padding:10px 0;color:var(--teal);font-weight:600}
-#by-genus .genus-controls{margin:0 0 16px}
+#comparison-empty:not([hidden]){display:grid;justify-items:center;align-content:center;gap:14px;min-height:158px;text-align:center}
+#comparison-empty .empty{margin:0;padding:0}
+#use-map-species{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+#by-genus{margin:12px 0 16px;border:0;padding:0}
+#by-genus>summary{padding:10px 12px;min-height:44px;color:var(--teal);font-weight:600;transition:background-color 160ms ease}
+#by-genus .genus-controls{margin:12px 0 16px}
 #export-csv{margin:12px 0}
 #export .export-actions{margin:8px 0 14px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));max-width:720px}
 #export h2{margin-top:24px}
@@ -571,7 +582,7 @@ body .map-area .leaflet-control :is(button,summary),body .map-area .leaflet-bar{
 }
 
 body .skip:any-link,body .skip:focus-visible{color:var(--teal)}
-body :is(.help-panel,.habitat-picker,.picker-panel,.leaflet-popup-content-wrapper){color:var(--ink);background:white;border-color:var(--line);border-radius:10px;box-shadow:0 6px 24px #11292524;font-family:var(--font)}
+body :is(.help-panel,.habitat-picker,.picker-panel,.leaflet-popup-content-wrapper){color:var(--ink);background:white;border-color:var(--line);border-radius:10px;box-shadow:var(--panel-shadow);font-family:var(--font)}
 body :is(.help-panel,.habitat-picker,.picker-panel) :is(h2,h3,strong,button:not(.help-button,.help-close,.reset-button,.text-button)){color:var(--ink)}
 body :is(.habitat-option,.picker-panel button):hover,body .habitat-option:has(input:checked){background:#edf6f4}
 body :is(.habitat-picker,.picker-panel,.help-panel) :is(small,em,.note){color:var(--muted)}
@@ -648,7 +659,7 @@ body :is(main,footer) a.internal-link:any-link:is(:hover,:focus-visible){color:#
 #map-tools summary,#map-tools button{box-sizing:border-box;min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 10px;color:var(--teal);font-weight:600;border:1px solid var(--line);background:white;border-radius:8px;box-shadow:none}
 #map-tools summary:hover,#map-tools button:hover{background:#e9f5f3}
 #map-tools details{position:relative;overflow:visible;border:0;padding:0;margin:0}
-#map-tools details>div{position:absolute;top:100%;right:0;z-index:1100;min-width:9rem;background:white;padding:6px;border-radius:10px;box-shadow:0 4px 16px #16333222}
+#map-tools details>div{position:absolute;top:100%;right:0;z-index:1100;min-width:9rem;background:white;padding:6px;border-radius:10px;box-shadow:var(--panel-shadow)}
 #map-tools summary:before{display:none}
 #map-tools summary:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 8px}
 #map-tools details[open] summary:after{transform:rotate(225deg);margin-top:3px}

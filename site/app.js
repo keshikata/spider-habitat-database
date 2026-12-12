@@ -663,7 +663,7 @@ function renderCompare(){
   $('comparison-scope').hidden=!series.length;
   $('comparison-scope').querySelector('button').hidden=state.scope!=='recorded';
   $('comparison-scope').querySelector('span').textContent=scopeLabel(scopeOption())+'。'+(state.scope==='recorded'?'分布記録により、種ごとに対象範囲が異なる場合があります。':'同じ範囲で比べます。既知の分布外にも候補地が示されることがあります。');
-  $('comparison-chart').innerHTML=series.map(({s,a},i)=>`<div class="bar-row"><div class="bar-name"><strong>${esc(s.name)}</strong><small>${esc(s.scientific)}</small></div><div class="bar-track" role="img" aria-label="${esc(s.name)} ${displayResult(a)}${a.area==null?'':' '+unit()}">${a.area>0?`<div class="bar-fill" style="width:${a.area/max*100}%;background:${['#147d85','#246d9c','#356088','#586da1','#667c9b','#4b898c','#286173','#536b72'][i%8]}"></div>`:''}</div><div class="bar-value">${displayResult(a)}${a.area==null?'':` <small>${unit()}</small>`}</div></div>`).join('')||'<p class="empty">種を追加すると、同じ条件で候補面積を比較できます。</p>';
+  $('comparison-chart').innerHTML=series.map(({s,a},i)=>`<div class="bar-row"><div class="bar-name"><strong>${esc(s.name)}</strong><small>${esc(s.scientific)}</small></div><div class="bar-track" role="img" aria-label="${esc(s.name)} ${displayResult(a)}${a.area==null?'':' '+unit()}">${a.area>0?`<div class="bar-fill" style="width:${a.area/max*100}%;background:${['#147d85','#246d9c','#356088','#586da1','#667c9b','#4b898c','#286173','#536b72'][i%8]}"></div>`:''}</div><div class="bar-value">${displayResult(a)}${a.area==null?'':` <small>${unit()}</small>`}</div></div>`).join('');
   const environment=(s,a)=>{
     const labels=spatial?selectedRules(s,spatial.data.rules[s.id]||[],state).map(r=>r.label||r.id).join(' / '):'';
     const selected=labels?`<p class="note">選択した生息環境：${esc(labels)}</p>`:'';
@@ -707,8 +707,12 @@ function renderCompare(){
   $('export-csv').disabled=!series.length;
   $('export-csv').hidden=!series.length;
   $('next-species').hidden=series.length!==1;
-  $('use-map-species').hidden=comparison.includes(selected.id)||!searchableSpecies(selected)||comparison.length>=comparisonLimit;
-  $('use-map-species').textContent=selected.name+'を比較に追加';
+  const shortcut=$('use-map-species');
+  if(series.length&&document.activeElement===shortcut)$('compare-choice').focus({preventScroll:true});
+  $('comparison-empty').hidden=series.length>0;
+  $('comparison-chart').hidden=!series.length;
+  shortcut.hidden=series.length>0||!searchableSpecies(selected);
+  shortcut.textContent=selected.name+'を比較に追加';
 }
 function downloadFile(name,rows){const url=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8;'}));const link=document.createElement('a');link.href=url;link.download=name+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('CSVの保存を開始しました');}
 const csvHeader=['選択した生息環境','環境ID','和名','学名','JSC学名','環境','候補面積','面積単位','対象地域','分布条件','対象県数','評価状態','未評価条件','分類取得日','JSC版','土地被覆版','モデル','面積の定義','出典・利用条件','地域区分の注記','計算条件の限界','使用した土地被覆','除外した土地被覆','平地側の上限_m','山地側の下限_m'];

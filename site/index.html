@@ -155,13 +155,17 @@
 
 <section id="compare" class="view compare-view" hidden>
     <div class="section-heading"><div><h1>候補面積と環境を比較</h1></div></div>
-    <button hidden class="text-button" id="use-map-species"></button><div class="comparison-add"><span id="compare-picker-label">比較する種</span>
+    <div class="comparison-add"><span id="compare-picker-label">比較する種</span>
 <details id="compare-picker" class="species-picker"><summary id="compare-choice" aria-labelledby="compare-picker-label compare-choice-text"><span id="compare-choice-text">種を選択</span><svg class="choice-chevron" aria-hidden="true"><use href="#chevron-down"></use></svg></summary><div class="picker-panel"><label class="sr-only" for="compare-search">比較する種を検索</label><input id="compare-search" type="search" placeholder="和名・学名で検索" autocomplete="off"><div id="compare-options"></div></div></details><button id="compare-add-button" class="primary-button">種を追加</button><span id="comparison-limit" class="muted">最大<span data-comparison-limit=""></span>種</span></div>
 
 <details id="by-genus" class="genus-disclosure"><summary>属からまとめて選ぶ</summary><div class="genus-controls"><span id="compare-genus-label">属を選ぶ</span>
 <details id="compare-genus" class="species-picker genus-picker"><summary id="compare-genus-choice" aria-labelledby="compare-genus-label compare-genus-choice-text"><span id="compare-genus-choice-text">すべての属</span><svg class="choice-chevron" aria-hidden="true"><use href="#chevron-down"></use></svg></summary><div class="picker-panel" id="compare-genus-options"></div></details><button id="compare-current-genus" class="secondary-button">地図で選択中の種と同じ属</button><button id="compare-add-genus" class="primary-button" disabled="">属を追加</button></div></details>
     <div id="comparison-chips" class="tags"></div><p id="next-species" hidden class="note">もう1種選ぶと比較できます。</p>
     <div id="comparison-scope" class="notice"><span></span> <button type="button" class="text-button" data-scope-jump>分布記録で絞らず、同じ範囲で比べる</button></div>
+    <div id="comparison-empty" class="comparison-chart" hidden>
+      <p class="empty">種を追加すると、同じ条件で候補面積を比較できます。</p>
+      <button type="button" class="secondary-button" id="use-map-species" hidden></button>
+    </div>
     <div id="comparison-chart" class="comparison-chart"></div><button id="export-csv" class="secondary-button">種ごとの合計面積をCSVで保存</button>
     <div tabindex="0" role="region" aria-label="候補面積の比較表" id="comparison-desktop" class="table-scroll"><table><caption>候補面積と環境の内訳</caption><colgroup><col><col><col><col><col></colgroup><thead><tr><th scope="col">種</th><th scope="col">候補面積</th><th scope="col">対象県数</th><th scope="col">土地被覆別の候補面積</th><th scope="col">未評価の条件</th></tr></thead><tbody id="comparison-table"></tbody></table></div>
 
@@ -185,7 +189,7 @@
 
 <article><h2 id="guide-map" tabindex="-1">3. 地図を動かして結果を見る</h2><p>地図はドラッグで移動し、＋・－で拡大縮小します。拡大・縮小ボタンの下にある「候補範囲へ」<svg aria-hidden="true"><use href="#fit-icon"></use></svg>を押すと、候補地全体が画面に収まります。地名や道路は「淡色地図」で、色の意味や計算方法は「見方・出典」で確認できます。「地図の操作」から全国表示に戻ったり、候補の着色を切り替えたりできます。</p><p>「地図の操作」の「地図を広げる」で地図を大きく表示できます。元の大きさに戻すには、Escキーを押します。</p><p>区画をクリックすると、条件に合う画素の割合が分かります。地図を拡大すると、区画内の候補面積も確認できます。</p></article>
 
-<article><h2 id="guide-save" tabindex="-1">4. 種を比べる・結果を保存する</h2><p>種の横の「比較に追加」から最大<span data-comparison-limit=""></span>種を比較できます。「面積・環境を比較」では「比較する種」で1種ずつ、「属からまとめて選ぶ」で属ごとに追加できます。比較にも「地域・環境の条件」で選んだ条件が適用されます。</p><p>「データ出力」から土地被覆別・都道府県別のCSVを保存できます。GeoJSONには、地図の表示範囲と重なる候補区画を保存します。CSVとGeoJSONには、計算条件と出典も入ります。</p><button class="secondary-button" data-view="compare">面積・環境を比較</button></article>
+<article><h2 id="guide-save" tabindex="-1">4. 種を比べる・結果を保存する</h2><p>種の横の「比較に追加」から最大<span data-comparison-limit=""></span>種を比較できます。「面積・環境を比較」でまだ種を追加していないときは、案内文の下から地図で選んだ種を追加できます。「比較する種」で1種ずつ、「属からまとめて選ぶ」で属ごとに追加できます。比較にも「地域・環境の条件」で選んだ条件が適用されます。</p><p>「データ出力」から土地被覆別・都道府県別のCSVを保存できます。GeoJSONには、地図の表示範囲と重なる候補区画を保存します。CSVとGeoJSONには、計算条件と出典も入ります。</p><button class="secondary-button" data-view="compare">面積・環境を比較</button></article>
   </section>
 
 <section id="intro" class="view methods-view" hidden>

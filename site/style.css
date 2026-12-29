@@ -66,13 +66,13 @@ html{scrollbar-gutter:stable}
 
 /* Keep the environment and distance controls on one aligned row. */
 .analysis-controls{display:grid;grid-template-columns:minmax(280px,1fr) 145px;align-items:end;gap:16px;padding:18px 32px}.analysis-controls .control,.habitat-control{min-width:0;max-width:none;width:100%}.analysis-controls .control-label,.analysis-controls .control label{line-height:20px;font-size:.75rem}.analysis-controls select,.analysis-controls .species-picker>summary{min-height:44px;height:44px;font-size:.875rem;line-height:22px;padding:10px 12px}
-.comparison-add,.genus-controls{display:flex;align-items:center;gap:12px;font-size:.875rem}.comparison-add>span:first-child,.genus-controls>span:first-child{flex:0 0 120px;font-size:.875rem}.comparison-add>.species-picker,.genus-controls>.species-picker{flex:0 1 380px}.comparison-add>button,.genus-controls>button,.comparison-add .species-picker>summary,.genus-controls .species-picker>summary{font-size:.875rem;min-height:44px;line-height:22px;padding:10px 15px}.genus-controls{margin-top:16px}.navigation{gap:0}.nav-button{padding-inline:18px}
+.comparison-add,.genus-controls{display:flex;align-items:center;gap:12px;font-size:.875rem}.comparison-add>span:first-child,.genus-controls>span:first-child{flex:0 0 120px;font-size:.875rem}.comparison-add>.species-picker,.genus-controls>.species-picker{flex:0 1 380px}.comparison-add>button,.genus-controls>button,.comparison-add .species-picker>summary,.genus-controls .species-picker>summary{font-size:.875rem;min-height:44px;line-height:max(22px,1.45em);padding:10px 15px}.genus-controls{margin-top:16px}.navigation{gap:0}.nav-button{padding-inline:18px}
 @media(max-width:900px){.analysis-controls{grid-template-columns:minmax(0,1fr) 145px}.habitat-control{grid-column:auto}.analysis-controls{padding:16px}}
 @media(max-width:600px){.analysis-controls{grid-template-columns:minmax(0,1fr)}.habitat-control{grid-column:auto}.comparison-add,.genus-controls{align-items:stretch}.comparison-add>span:first-child,.genus-controls>span:first-child{flex-basis:100%}.comparison-add>.species-picker,.genus-controls>.species-picker{flex:1 1 100%}.genus-controls>button{white-space:normal}.nav-button{padding-inline:4px}}
 
 #rule-audit-search{display:block;width:100%;max-width:520px;margin:8px 0 12px}.audit-table{max-height:560px;overflow:auto}#rule-audit .audit-table table{min-width:0;table-layout:fixed}.audit-table th{width:21%}.audit-table th:last-child{width:37%}.audit-table td,.audit-table th{white-space:normal;overflow-wrap:anywhere}.audit-table small{display:block;color:var(--muted)}.proxy-label{color:#71531e!important}.habitat-picker .habitat-option .proxy-label{margin-top:4px}
 
-#compare-picker-label,#compare-genus-label{font-size:.875rem;line-height:22px}
+#compare-picker-label,#compare-genus-label{font-size:.875rem;line-height:max(22px,1.45em)}
 
 /* Shared control states: pointer, keyboard, selected and disabled. */
 :root{--focus:#0969da;--control-height:44px;--compact-height:34px;--radius:5px;--press-shadow:inset 0 1px 3px #102c291a;
@@ -83,7 +83,7 @@ html{scrollbar-gutter:stable}
 input:not([type="checkbox"]),select{min-height:var(--control-height)}
 button,select,input,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button,select,input,.search-box,.species-picker>summary,.habitat-option,.leaflet-control-zoom a{transition:background-color 140ms ease,border-color 140ms ease,box-shadow 140ms ease,transform 90ms ease}
-.primary-button,.secondary-button{min-height:var(--control-height);line-height:22px;border:1px solid transparent;padding:10px 15px;border-radius:var(--radius)}
+.primary-button,.secondary-button{min-height:var(--control-height);line-height:max(22px,1.45em);border:1px solid transparent;padding:10px 15px;border-radius:var(--radius)}
 .secondary-button,.small-button{border-color:#9eb1c0}.primary-button:hover:not(:disabled){background:#10578e;box-shadow:var(--control-shadow)}
 button:active:not(:disabled),.leaflet-control-zoom a:active:not(.leaflet-disabled){transform:translateY(1px);box-shadow:var(--press-shadow)}
 .nav-button:active:not(:disabled),.species-item:active:not(:disabled){transform:none;background:#e1eeeb;box-shadow:none}
@@ -581,7 +581,7 @@ body .map-area .leaflet-control :is(button,summary),body .map-area .leaflet-bar{
 #by-genus{margin:12px 0 16px;border:0;padding:0}
 #by-genus>summary{padding:10px 12px;min-height:44px;color:var(--teal);font-weight:600;transition:background-color 160ms ease}
 #by-genus .genus-controls{margin:12px 0 16px}
-#export-csv{margin:12px 0}
+#export-csv{margin:12px 0;max-inline-size:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 #export .export-actions{margin:8px 0 14px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));max-width:720px}
 #export h2{margin-top:24px}
 #compare-total-link{font-size:.875rem}
@@ -725,4 +725,43 @@ body .skip:any-link{color:var(--teal);text-decoration:none}
   .map-toolbar label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   #map-tools summary,#map-tools button{padding-inline:5px}
   .map-toolbar #basemap{padding-left:6px;padding-right:24px;background-position:right 6px center}
+}
+
+/* Japanese prose. Keep controls, tables and attribution in their own flow. */
+:where(.methods-view > .lead, .methods-view article > p:not(.notice,[role=status],#export-comparison-hint),
+       #updates article li, .concept-flow p, .presentation-caption p, .help-panel p,
+       #habitat-picker > .note, #no-record, #taxonomy-note, #map-retained, #pending-note){
+  text-align:justify;
+  text-align-last:start;
+  text-justify:inter-character;
+  line-break:strict;
+  text-wrap:pretty;
+  overflow-wrap:anywhere;
+}
+.methods-view article > p:not(.notice,[role=status]), .methods-view > .lead{max-inline-size:40em}
+.methods-view:is(#guide,#updates) > *{
+  /* 37 full-width characters at the article text size. */
+  max-inline-size:calc(37 * .9375rem);
+  margin-inline:auto;
+}
+#updates article ul{padding-inline-start:1.5em}
+.sources dd{line-break:strict;text-wrap:pretty}
+:where(.methods-view h1, .methods-view h2, .methods-view h3, .help-heading h3, .concept-flow strong){
+  text-wrap:balance;
+  line-break:strict;
+  overflow-wrap:anywhere;
+}
+.methods-view :is(h2,h3):has(wbr), .phrase{word-break:keep-all;overflow-wrap:anywhere}
+
+.text-unit{white-space:nowrap}
+#guide [data-elevation-copy="guide-controls"]{word-break:keep-all}
+
+/* Prefer phrase breaks only where a justified line can absorb the extra space. */
+@supports (word-break:auto-phrase){
+  #guide-search + p, #guide :is([data-elevation-copy="guide"],[data-elevation-copy="guide-controls"]){word-break:auto-phrase}
+  .methods-view > article:has(> p, > ul){container:prose / inline-size}
+  @container prose (min-width:32em){
+    .methods-view article > p:not(.notice,[role=status],#export-comparison-hint),
+    #updates article li{word-break:auto-phrase}
+  }
 }

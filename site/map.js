@@ -31,7 +31,28 @@ export function createHabitatMap(catalog, formatArea, unit, onViewportChange=()=
   const places=[['北海道',43.2,142.5],['東北',39.4,140.8],['関東',36.3,139.5],['中部',36.2,137.4],['近畿',34.7,135.7],['中国',34.9,132.6],['四国',33.6,133.5],['九州',32.5,130.8],['沖縄',26.3,127.8]];
   const placeMarkers=places.map(([name,lat,lng])=>L.marker([lat,lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'map-place-label',html:`<span aria-hidden="true">${name}</span>`,iconSize:[48,22],iconAnchor:[24,11]})}));
   const placeLabels=L.layerGroup(placeMarkers).addTo(m);
-  const refreshPlaceLabels=()=>{placeMarkers.forEach((marker,index)=>marker.setOpacity(m.getZoom()>=5||[0,1,3,7,8].includes(index)?1:0));if(!m.hasLayer(tile)&&m.getZoom()<=7)placeLabels.addTo(m);else m.removeLayer(placeLabels);};m.on('zoomend',refreshPlaceLabels);
+  let labelFrame;
+  function refreshPlaceLabels(){
+    cancelAnimationFrame(labelFrame);
+    if(m.hasLayer(tile)||m.getZoom()>7){m.removeLayer(placeLabels);return;}
+    placeLabels.addTo(m);
+    // Position controls and scale before measuring labels. Do not change the viewport.
+    labelFrame=requestAnimationFrame(()=>{
+      const box=$('map').getBoundingClientRect();
+      const blocked=[...$('map-wrap').querySelectorAll('.leaflet-control,#map-hint')]
+        .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
+      placeMarkers.forEach((marker,index)=>{
+        const r=marker.getElement().firstElementChild.getBoundingClientRect();
+        const visible=(m.getZoom()>=5||[0,1,3,7,8].includes(index))&&
+          r.left>=box.left+2&&r.right<=box.right-2&&r.top>=box.top+2&&r.bottom<=box.bottom-2&&
+          !blocked.some(b=>r.left<b.right+2&&r.right>b.left-2&&r.top<b.bottom+2&&r.bottom>b.top-2);
+        marker.setOpacity(visible?1:0);
+        if(visible)blocked.push(r);
+      });
+    });
+  }
+  m.on('moveend zoomend resize',refreshPlaceLabels);
+  refreshPlaceLabels();
   let elevationCredit='';
   function updateElevationCredit(profile){const next=profile?.elevation?(profile.preview?'標高：国土地理院（確認用）':profile.approval.attribution):'';if(next===elevationCredit)return;if(elevationCredit)m.attributionControl.removeAttribution(esc(elevationCredit));if(next)m.attributionControl.addAttribution(esc(next));elevationCredit=next;}
   let manifest,overview,prefs=[],species,version=0,controller,ready=false,spatial,settings,latestOptions;

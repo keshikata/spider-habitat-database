@@ -8,7 +8,9 @@ const source=fs.readFileSync(new URL('../site/app.js',import.meta.url),'utf8')
   .replace(/^import .*;\r?\n/gm,'').replace(/\binit\(\);\s*$/,'');
 function fixture(fetch=async()=>({ok:true,json:async()=>({pages:20})})){
   const nodes=new Map(),errors=[];
-  const element=()=>({hidden:false,children:[],attributes:{},_text:'',
+  const element=()=>({hidden:false,children:[],
+    classList:{toggle(name,value){this[name]=value;},contains(name){return !!this[name];}},
+    scrollTo(left,top){this.scrollLeft=left;this.scrollTop=top;},attributes:{},_text:'',
     set id(value){this._id=value;nodes.set(value,this);},get id(){return this._id;},
     set textContent(value){this._text=value;this.children=[];},get textContent(){return this._text;},
     setAttribute(key,value){this.attributes[key]=value;},removeAttribute(key){delete this.attributes[key];},
@@ -16,7 +18,7 @@ function fixture(fetch=async()=>({ok:true,json:async()=>({pages:20})})){
     focus(){document.activeElement=this;},querySelector(){return nodes.get('viewer');},
   });
   const document={activeElement:null,getElementById:id=>nodes.get(id)||null,createElement:element,createTextNode:text=>({textContent:text})};
-  for(const id of ['workspace','toast','presentation','viewer','presentation-rights-intro','presentation-slide','slide-page','slide-rights-note','slide-prev','slide-next']){const node=element();node.id=id;}
+  for(const id of ['workspace','toast','presentation','viewer','presentation-rights-intro','presentation-slide','slide-frame','slide-zoom','slide-page','slide-rights-note','slide-prev','slide-next']){const node=element();node.id=id;}
   const context={document,fetch,console:{error:(...args)=>errors.push(args)},setTimeout:()=>1,clearTimeout:()=>{}};
   vm.runInNewContext(source+`
     globalThis.app={
@@ -79,7 +81,29 @@ test('exact search prioritizes Japanese and scientific names while keeping other
 });
 
 test('range label uses the displayed geographic bounds in both save views',()=>{
-  const rangeLabel=vm.runInNewContext(source+';rangeLabel');
+  const renderRange=vm.runInNewContext(source+';renderRange',{document:{createElement:()=>({})}});
+  function rangeLabel(bounds){
+    const target={replaceChildren(...nodes){
+      assert.equal(nodes.filter(n=>n.className==='quantity').length,2);
+      this.textContent=nodes.map(n=>n.textContent??n).join('');
+    }};
+    renderRange(target,bounds);
+    return target.textContent;
+  }
   assert.match(rangeLabel({west:139.231,east:139.39,south:35.99,north:36.05}),/139\.23～139\.39° .*35\.99～36\.05°/);
   assert.match(rangeLabel(null),/地図で/);
+});
+
+test('enlarged slides return to the full frame when changing pages',async()=>{
+  const f=fixture();
+  await f.app.slides();
+  const frame=f.nodes.get('slide-frame'),zoom=f.nodes.get('slide-zoom');
+  zoom.onclick();
+  assert.equal(frame.classList.contains('enlarged'),true);
+  assert.equal(frame.tabIndex,0);
+  frame.scrollTo(120,80);
+  f.nodes.get('slide-next').onclick();
+  assert.equal(frame.classList.contains('enlarged'),false);
+  assert.deepEqual([frame.scrollLeft,frame.scrollTop],[0,0]);
+  assert.equal(zoom.textContent,'スライドを拡大');
 });

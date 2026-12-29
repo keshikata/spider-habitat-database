@@ -172,7 +172,7 @@
       <p class="empty">種を追加すると、同じ条件で候補面積を比較できます。</p>
       <button type="button" class="secondary-button" id="use-map-species" hidden></button>
     </div>
-    <div id="comparison-chart" class="comparison-chart"></div><button id="export-csv" class="secondary-button">種ごとの合計面積をCSVで保存</button>
+    <div id="comparison-chart" role="region" aria-label="種ごとの候補面積のグラフ" class="comparison-chart"></div><button id="export-csv" class="secondary-button">種ごとの合計面積をCSVで保存</button>
     <div tabindex="0" role="region" aria-label="候補面積の比較表" id="comparison-desktop" class="table-scroll"><table><caption>候補面積と環境の内訳</caption><colgroup><col><col><col><col><col></colgroup><thead><tr><th scope="col">種</th><th scope="col">候補面積</th><th scope="col">対象県数</th><th scope="col">土地被覆別の候補面積</th><th scope="col">未評価の条件</th></tr></thead><tbody id="comparison-table"></tbody></table></div>
 
 <section id="comparison-mobile" class="comparison-mobile" aria-labelledby="comparison-mobile-title" hidden>
@@ -205,7 +205,7 @@
 
 <article><h2 id="methods-origin" tabindex="-1">研究の背景</h2><p>このサイトは、2026年4月26日の東京蜘蛛談話会で発表した「クモの生息地を推定する簡易モデルの試案」をもとにしています。</p><p>クモには、生息環境の記述や県単位の分布記録があっても、正確な座標を伴う出現記録が少ない種がいます。そこで、図鑑の環境記述と分布記録を、地図上の環境と組み合わせて調査候補地を示します。</p><p>候補地の地図を手がかりに現地を調べ、得られた記録で条件を見直していくことを目指しています。候補面積は、その種が実際に占める面積や出現確率を表しません。</p></article>
 
-<article id="presentation" aria-label="東京蜘蛛談話会の発表資料" tabindex="-1" hidden><div class="presentation-viewer"><img id="presentation-slide" width="1600" height="900" alt="発表資料"><div class="presentation-controls" role="group" aria-label="スライドの操作"><button id="slide-prev" class="secondary-button">前のスライド</button><span id="slide-page" aria-live="polite"></span><button id="slide-next" class="secondary-button">次のスライド</button></div><div class="presentation-caption"><p class="note">2026年4月の発表資料をWeb掲載用に編集しました。発表時と現在のサイトでは、候補地の求め方が異なります。<span id="presentation-rights-intro">標高を使った図は公開を保留しています。</span></p><p id="slide-rights-note" class="note"></p></div></div></article>
+<article id="presentation" aria-label="東京蜘蛛談話会の発表資料" tabindex="-1" hidden><div class="presentation-viewer"><div id="slide-frame" role="region" aria-label="発表スライド"><img id="presentation-slide" width="1600" height="900" alt="発表資料"></div><div class="presentation-controls" role="group" aria-label="スライドの操作"><button id="slide-prev" class="secondary-button">前のスライド</button><span id="slide-page" aria-live="polite"></span><button id="slide-next" class="secondary-button">次のスライド</button></div><div class="presentation-caption"><button type="button" id="slide-zoom" class="text-button" aria-controls="slide-frame">スライドを拡大</button><p class="note">2026年4月の発表資料をWeb掲載用に編集しました。発表時と現在のサイトでは、候補地の求め方が異なります。<span id="presentation-rights-intro">標高を使った図は公開を保留しています。</span></p><p id="slide-rights-note" class="note"></p></div></div></article>
   </section>
 
 <section id="methods" class="view methods-view" hidden>
@@ -234,7 +234,7 @@
 
 <article id="habitat-context-method" tabindex="-1" hidden><h2>複数のデータから推定する環境</h2><p>高山帯と亜高山帯は植生図の区分を使います。里山では、周囲約250mに樹林や竹林と田畑がそれぞれ10%以上あり、人工構造物が20%未満の場所を候補にします。<span id="unisolated-marsh-copy">沼沢の周囲を絞る手がかりは、内陸の湿原植生です。</span></p><p id="building-proxy-source" hidden>建物に関する環境では欧州委員会共同研究センター（JRC）の<a href="https://data.jrc.ec.europa.eu/dataset/9f06f36f-4b11-47ec-abb0-4f8b7b1d72ea" rel="noreferrer">GHS-BUILT-S R2023A（2018年・10m）</a>を加工し、建物がある場所の目安にします。階や部屋、屋内の状態は判定できません。データの利用条件は<a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>です。</p></article>
 
-<article id="rule-audit" hidden><h2>生息環境の対応一覧</h2><p>環境ごとに、地図・面積の計算に使う条件とその限界を確認できます。近似条件は現地で調べる場所の目安です。</p><div id="audit-context" class="habitat-groups" hidden><strong class="dataset-name"></strong><a id="audit-switch" class="internal-link dataset-link" href="?dataset=additional">高山帯・里山・建物など</a><small class="dataset-warning">一覧を変えると、環境と標高の設定がリセットされ、比較できる種も変わります。</small></div><label for="rule-audit-search">環境名・計算条件・利用状況で検索</label><input id="rule-audit-search" type="search" placeholder="例：里山、検索のみ"><p id="rule-audit-count" class="note" role="status"></p><div tabindex="0" role="region" aria-label="生息環境の対応一覧" class="table-scroll audit-table"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">環境</th><th scope="col" role="columnheader">利用できる機能</th><th scope="col" role="columnheader">計算条件</th><th scope="col" role="columnheader">計算できない理由・近似の限界</th></tr></thead><tbody id="rule-audit-rows" role="rowgroup"></tbody></table></div></article>
+<article id="rule-audit" hidden><h2>生息環境の対応一覧</h2><p>環境ごとに、地図・面積の計算に使う条件とその限界を確認できます。近似条件は現地で調べる場所の目安です。</p><div id="audit-context" class="habitat-groups" role="group" aria-label="閲覧する一覧" hidden><button class="text-button" id="audit-current" type="button" aria-pressed="true"></button><button class="text-button" id="audit-switch" type="button" aria-pressed="false"></button><small>ここで一覧を切り替えても、地図や比較の条件は変わりません。</small></div><label for="rule-audit-search">環境名・計算条件・利用状況で検索</label><input id="rule-audit-search" type="search" placeholder="例：里山、検索のみ"><p id="rule-audit-count" class="note" role="status"></p><div tabindex="0" role="region" aria-label="生息環境の対応一覧" class="table-scroll audit-table"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">環境</th><th scope="col" role="columnheader">利用できる機能</th><th scope="col" role="columnheader">計算条件</th><th scope="col" role="columnheader">計算できない理由・近似の限界</th></tr></thead><tbody id="rule-audit-rows" role="rowgroup"></tbody></table></div></article>
 
 <article><h2 id="methods-unknown" tabindex="-1">候補地を読むときの注意</h2><p>落葉層の位置や洞窟の内部など、広域データでは範囲を絞れない環境があります。</p><ul><li>候補地は、選んだ環境条件に合う場所です。実際の生息状況は現地で確かめてください。</li><li>土地被覆の欠損は集計に含まれません。全国を選んでも、収録範囲内の概算です。</li><li>環境情報が不足する種は小さい面積や判定保留になります。希少性や絶滅リスクの順位には使えません。</li><li>現地での生息確認や、立ち入り・採集の許可を示す地図ではありません。</li></ul></article>
 
@@ -249,13 +249,18 @@
 
 <section id="updates" class="view methods-view" hidden><h1>更新履歴</h1>
 <article>
+  <time datetime="2026-12-29">2026年12月29日</time><h2>比較条件を保ったまま生息環境の対応一覧を確認できます</h2>
+  <p>「方法と出典」で一覧を切り替えても、比較中の種や標高の設定が残ります。生息環境の検索では、もう一方の一覧にだけ候補があるときに案内します。</p>
+  <p>比較する種を選んだ画面でそのまま追加できるようにしました。スマートフォンで地図やグラフを見やすくし、発表スライドの拡大にも対応しました。</p>
+</article>
+<article>
   <time datetime="2026-12-12">2026年12月12日</time><h2>種の検索と比較、データの保存画面を整理</h2>
   <ul>
     <li>種名や生息環境から探せます。和名・学名が検索語と一致する種を先に表示します。</li>
     <li>地図左上のボタンで候補地全体を表示できます。地図の見方と出典は凡例の「？」から確認できます。</li>
     <li>比較する種を複数選べるようになりました。検索語を変えてもチェックは残ります。検索結果や属ごとにまとめて追加することもできます。</li>
     <li>「データ出力」では、選択中の種と比較中の種を分けてCSVを選べます。GeoJSONの保存前に、地図で範囲の座標と区画数を確認できます。</li>
-    <li>ページ下部のサイトマップから各画面に移動できます。リンクにポインターを合わせたときや、見出しを開閉したときの表示をそろえました。</li>
+    <li>ページ下部のサイトマップから各画面に移動できます。</li>
   </ul>
 </article>
 <article id="elevation-update" hidden>
@@ -289,7 +294,7 @@
     <li><a class="internal-link" tabindex="0" href="./?view=updates" data-view="updates">更新履歴</a></li>
   </ul></nav></details>
   <p id="footer-approval" hidden><a class="internal-link" tabindex="0" href="./?view=methods#methods-sources" data-view="methods"><span id="footer-approval-label">標高データ</span><span id="footer-attribution"></span></a></p>
-  <small class="copyright">© 2026 日本産クモ類 生息候補地データベース</small></footer><button id="back-to-top" class="back-to-top" type="button" aria-label="ページの先頭へ戻る" title="ページの先頭へ戻る" hidden><svg aria-hidden="true"><use href="#up-icon"></use></svg></button><div id="toast" class="toast" role="status" hidden></div><noscript><p>検索・地図・面積比較にはJavaScriptを有効にしてください。</p></noscript>
+  <small class="copyright">© 2026 日本産クモ類 <span>生息候補地データベース</span></small><button id="back-to-top" class="back-to-top" type="button" aria-label="ページの先頭へ戻る" title="ページの先頭へ戻る" hidden><svg aria-hidden="true"><use href="#up-icon"></use></svg></button></footer><div id="toast" class="toast" role="status" hidden></div><noscript><p>検索・地図・面積比較にはJavaScriptを有効にしてください。</p></noscript>
 
 
 </body></html>
